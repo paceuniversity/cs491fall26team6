@@ -1,8 +1,8 @@
-# TEAM TOADD team number
+# Team 6 
 
 ## App name
 
-## Team members
+## Khaing Su, Jordan Butler, Martin Kapiti
 
 TOADD names of the team members
 TOADD picture of the team
