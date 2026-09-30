@@ -4,7 +4,6 @@
 
 ## Khaing Su, Jordan Butler, Martin Kapiti
 
-TOADD names of the team members
 TOADD picture of the team
 
 ## App description
