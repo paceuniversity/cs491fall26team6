@@ -16,7 +16,7 @@ This application is a medical supply redistribution platform designed to connect
 [Calendar](https://calendar.google.com/calendar/u/0?cid=aXZoMmU3NjhzMjRkdGlxZWYwcXZvbzhxcjBAZ3JvdXAuY2FsZW5kYXIuZ29vZ2xlLmNvbQ)
 
 ## Product Backlog
-[Requirements Discovery]()
+[Requirements Discovery](https://docs.google.com/document/d/1uvWSlXsPqEFJMJ44mSoc9MJ3BJiz0ymHCrusdmdJlPo/edit?usp=sharing)
 [Product Backlog Validation]()
 [Product Backlog]()
 
