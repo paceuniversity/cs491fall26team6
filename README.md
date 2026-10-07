@@ -7,7 +7,8 @@
 TOADD picture of the team
 
 ## App description
-This application is a medical supply redistribution platform designed to connect hospitals, clinics, NGOs, donors, and volunteers. Organizations with surplus medical supplies can list available items, while healthcare or humanitarian organizations can post requests for supplies they urgently need. The goal is to reduce unnecessary medical waste, improve transparency, and help essential medical supplies reach communities in need more quickly and efficiently.
+This application is a medical supply redistribution platform designed to connect hospitals, clinics, NGOs, donors, and volunteers. Organizations with surplus medical supplies can list available items, while healthcare or humanitarian organizations can post requests for supplies they urgently need. The goal is to reduce unnecessary medical waste, improve transparency, and help essential medical supplies reach communities in need more quickly and efficiently.This application aims to assist faster communication, more transparency and be accessible in a timely manner while reducing the unnecessary medical waste. 
+
 
 ## Idea Proposal
 [Idea Proposal](https://docs.google.com/document/d/1JEu8m0q645rKA3pJ9j7J5tpoln1C9rbW/edit)
