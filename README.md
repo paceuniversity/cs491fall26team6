@@ -4,7 +4,7 @@
 
 ## Khaing Su, Jordan Butler, Martin Kapiti
 
-TOADD picture of the team
+<img width="2160" height="2880" alt="CS491 TEAM" src="https://github.com/user-attachments/assets/59bc7a75-55aa-4c29-8aee-b8238688c504" />
 
 ## App description
 This application is a medical supply redistribution platform designed to connect hospitals, clinics, NGOs, donors, and volunteers. Organizations with surplus medical supplies can list available items, while healthcare or humanitarian organizations can post requests for supplies they urgently need. The goal is to reduce unnecessary medical waste, improve transparency, and help essential medical supplies reach communities in need more quickly and efficiently.This application aims to assist faster communication, more transparency and be accessible in a timely manner while reducing the unnecessary medical waste. 
