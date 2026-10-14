@@ -20,7 +20,7 @@ This application is a medical supply redistribution platform designed to connect
 [Requirements Discovery](https://docs.google.com/document/d/1uvWSlXsPqEFJMJ44mSoc9MJ3BJiz0ymHCrusdmdJlPo/edit?usp=sharing)
 [Product Backlog Validation](https://docs.google.com/document/d/1NykXyj5qbxWKBf0NNm2WT6AC7N4sSG3WkH2Bsgw-uVQ/edit?tab=t.0)
 [Product Backlog](https://docs.google.com/spreadsheets/d/12bWh-xdSXtt44OjyC-B8NXPcAYTzK_78jLB5GFDwH0c/edit?gid=8#gid=8)
-[Product Backlog, KIRO] ()
+[Kiro Product Backlog] ()
 
 ## Architecture & Design
 [Architecture & Design]()
