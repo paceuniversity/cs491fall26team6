@@ -11,15 +11,21 @@ return(
         </Container>
 
         <Nav>
+            <Nav.Link as = {Link} to = "/">Home</Nav.Link>
+            <Nav.Link as = {Link} to = "/donate">Donate</Nav.Link>  
+            <Nav.Link as={Link} to="/request">Request</Nav.Link>
             <Nav.Link as={Link} to="/volunteer">Volunteer</Nav.Link>
         </Nav>
   </Navbar>
 
-<Container>
-  <Routes>
-    <Route path="/volunteer" element={<Volunteer />} />
-  </Routes>
-</Container>
+    <Container>
+        <Routes>
+            <Route path="/" element={<Home Page/>} />
+          <Route path="/donate" element={<Donate Page/>} />
+          <Route path="/request" element={<Request Page/>} />
+            <Route path="/volunteer" element={<Volunteer />} />
+        </Routes>
+    </Container>
 </BrowserRouter>
 );
 }
