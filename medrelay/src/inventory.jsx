@@ -15,6 +15,17 @@ export default function Inventory() {
         }
     ]);
 
+    //function to add a new item
+    const addItem = (newItem) => {
+        setInventory([...inventory, newItem]);
+    };
+
+    //function to update stock quantity
+    const updateQuantity = (id, newQuantity) => {
+        const updatedInventory = inventory.map(item => item.id === id ? { ...item, quantity: newQuantity } : item);
+        setInventory(updatedInventory);
+    };
+
     // return (
     //     <div className="inventory">
     //         <h1>Inventory</h1>
