@@ -1,7 +1,5 @@
 import { Container, Nav, Navbar } from "react-bootstrap";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
-
-import Donate from "./components/Donate";
 import Home from "./components/Home";
 import NGO from "./components/ngo";
 import Volunteer from "./components/Volunteer";
