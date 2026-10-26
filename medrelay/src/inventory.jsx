@@ -12,6 +12,15 @@ export default function Inventory() {
             reorderThreshold: 5,
             expirationDate: "2026-12-31",
             location: "Warehouse A"
+        },
+        {
+            id: "SKU-02",
+            name: "Syringe 10ml",
+            category: "Medical",
+            quantity: 3,
+            reorderThreshold: 20,
+            expirationDate: "2026-12-31",
+            location: "Warehouse B"
         }
     ]);
 
