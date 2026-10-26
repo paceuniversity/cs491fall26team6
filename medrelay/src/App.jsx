@@ -5,6 +5,7 @@ import { Container, Navbar, Nav } from "react-bootstrap";
 
 import Home from "./components/Home";
 import Volunteer from "./components/Volunteer";
+import NGO from"./components/ngo" />
 
 function App() {
   return (
@@ -17,10 +18,8 @@ function App() {
 
           <Nav>
             <Nav.Link as={Link} to="/">Home</Nav.Link>
-            <Nav.Link as={Link} to="/volunteer">
-              Volunteer
-            </Nav.Link>
-          </Nav>
+            <Nav.Link as={Link} to="/volunteer">Voluntee</Nav.Link>
+           <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
         </Container>
       </Navbar>
 
