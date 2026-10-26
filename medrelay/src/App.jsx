@@ -1,32 +1,37 @@
-import { Container, Nav, Navbar } from 'react-bootstrap';
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
-import Volunteer from './components/Volunteer';
 
-function App(){
-return(
+import React from "react";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { Container, Navbar, Nav } from "react-bootstrap";
+
+import Home from "./components/Home";
+import Volunteer from "./components/Volunteer";
+
+function App() {
+  return (
     <BrowserRouter>
-    <Navbar bg="light" variant="light">
+      <Navbar bg="light" expand="lg">
         <Container>
-            <Navbar.Brand>MedRelay</Navbar.Brand>
+          <Navbar.Brand as={Link} to="/">
+            MedRelay
+          </Navbar.Brand>
+
+          <Nav>
+            <Nav.Link as={Link} to="/">Home</Nav.Link>
+            <Nav.Link as={Link} to="/volunteer">
+              Volunteer
+            </Nav.Link>
+          </Nav>
         </Container>
+      </Navbar>
 
-        <Nav>
-            <Nav.Link as = {Link} to = "/">Home</Nav.Link>
-            <Nav.Link as = {Link} to = "/donate">Donate</Nav.Link>  
-            <Nav.Link as={Link} to="/request">Request</Nav.Link>
-            <Nav.Link as={Link} to="/volunteer">Volunteer</Nav.Link>
-        </Nav>
-  </Navbar>
-
-    <Container>
+      <Container>
         <Routes>
-            <Route path="/" element={<Home Page/>} />
-          <Route path="/donate" element={<Donate Page/>} />
-          <Route path="/request" element={<Request Page/>} />
-            <Route path="/volunteer" element={<Volunteer />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/volunteer" element={<Volunteer />} />
         </Routes>
-    </Container>
-</BrowserRouter>
-);
+      </Container>
+    </BrowserRouter>
+  );
 }
+
 export default App;
