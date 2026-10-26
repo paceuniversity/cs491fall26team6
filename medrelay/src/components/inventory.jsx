@@ -24,6 +24,18 @@ export default function Inventory() {
         }
     ]);
 
+    //state for new item
+    const [isAdding, setIsAdding] = useState(false);
+    const [newItem, setNewItem] = useState({
+        id: "",
+        name: "",
+        category: "",
+        quantity: 0,
+        reorderThreshold: 0,
+        expirationDate: "",
+        location: ""
+    }); 
+
     //function to add a new item
     const addItem = (newItem) => {
         setInventory([...inventory, newItem]);
