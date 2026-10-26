@@ -28,7 +28,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/volunteer" element={<Volunteer />} />
           <Route path="/donate" element={<Donate />} />
-          <Route path="/ngo" element={<NGO/>} />
+          <Route path="/ngo" element={<NGO />} />
         </Routes>
       </Container>
     </BrowserRouter>
