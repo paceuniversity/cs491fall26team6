@@ -1,11 +1,9 @@
-
-import React from "react";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
-import { Container, Navbar, Nav } from "react-bootstrap";
+import { Container, Nav, Navbar } from "react-bootstrap";
+import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 
 import Home from "./components/Home";
 import Volunteer from "./components/Volunteer";
-import NGO from"./components/ngo" />
+import NGO from "./components/ngo";
 
 function App() {
   return (
@@ -18,8 +16,10 @@ function App() {
 
           <Nav>
             <Nav.Link as={Link} to="/">Home</Nav.Link>
-            <Nav.Link as={Link} to="/volunteer">Voluntee</Nav.Link>
-           <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
+            <Nav.Link as={Link} to="/donate">Donate</Nav.Link>
+            <Nav.Link as={Link} to="/volunteer">Volunteer</Nav.Link>
+            <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
+          </Nav>
         </Container>
       </Navbar>
 
@@ -27,6 +27,8 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/volunteer" element={<Volunteer />} />
+          <Route path="/donate" element={<Donate />} />
+          <Route path="/ngo" element={<NGO/>} />
         </Routes>
       </Container>
     </BrowserRouter>
