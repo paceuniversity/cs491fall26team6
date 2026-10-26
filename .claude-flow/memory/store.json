@@ -1,0 +1,23 @@
+{
+  "entries": {
+    "cmd-1792444272080": {
+      "key": "cmd-1792444272080",
+      "value": "{\"command\":\"cd\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-10-19T21:11:12.080Z",
+      "lastAccessed": "2026-10-19T21:11:12.080Z",
+      "accessCount": 0,
+      "expiresAt": "2026-11-18T21:11:12.080Z"
+    },
+    "cmd-1793032582189": {
+      "key": "cmd-1793032582189",
+      "value": "{\"command\":\"cd\",\"exitCode\":0,\"success\":true}",
+      "namespace": "commands",
+      "storedAt": "2026-10-26T16:36:22.189Z",
+      "lastAccessed": "2026-10-26T16:36:22.189Z",
+      "accessCount": 0,
+      "expiresAt": "2026-11-25T16:36:22.189Z"
+    }
+  },
+  "version": "3.0.0"
+}
