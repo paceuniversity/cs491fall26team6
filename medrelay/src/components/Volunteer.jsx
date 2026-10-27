@@ -1,4 +1,4 @@
-import { Col, Container, Row, Button} from 'react-bootstrap';
+import { Button, Col, Container, Row } from 'react-bootstrap';
 import image from '../assets/volunteer.jpg';
 import "./Volunteer.css";
 function Volunteer(){
@@ -10,7 +10,7 @@ return(
                 <h2>Join our team of dedicated volunteers!</h2>
                 <p>As a volunteer, you will have the opportunity to make a real difference in your community. Whether it's helping with logistics, providing support to those in need, or spreading awareness about our mission, your contribution is invaluable.</p>
                 <img src={image} width = "30%" alt="Volunteer" className="volunteer-image" />
-                <button type="button" class="btn btn-warning">Register to Volunteer</button>
+                <Button className="register_btn">Register to Volunteer</Button>
             </Col>
         </Row>
     </Container>
