@@ -1,5 +1,7 @@
 import { Container, Nav, Navbar } from "react-bootstrap";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import "./App.css";
+import logo from "./assets/MedRelay.png";
 import Home from "./components/Home";
 import NGO from "./components/ngo";
 import Volunteer from "./components/Volunteer";
@@ -9,9 +11,13 @@ function App() {
       <Navbar bg="light" expand="lg">
         <Container>
           <Navbar.Brand as={Link} to="/">
-            MedRelay
+            <img
+              src={logo}
+              alt="MedRelay Logo"
+              className="logo"
+            />
+            <span>MedRelay</span>
           </Navbar.Brand>
-
           <Nav>
             <Nav.Link as={Link} to="/">Home</Nav.Link>
             <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
@@ -22,11 +28,10 @@ function App() {
 
       <Container>
        <Routes>
-  <Route path="/" element={<Home />} />
-  <Route path="/volunteer" element={<Volunteer />} />
-  <Route path="/donate" element={<Donate />} />
-  <Route path="/ngo" element={<NGO />} />
-</Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/volunteer" element={<Volunteer />} />
+            <Route path="/ngo" element={<NGO />} />
+            </Routes>
       </Container>
     </BrowserRouter>
   );
