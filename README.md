@@ -30,6 +30,7 @@ This application is a medical supply redistribution platform designed to connect
 
 * [Sprint planning](https://docs.google.com/spreadsheets/d/12bWh-xdSXtt44OjyC-B8NXPcAYTzK_78jLB5GFDwH0c/edit?gid=1056044682#gid=1056044682)
 * [Scrums](https://docs.google.com/document/d/1-DkcEymdT01pKRjRK_-GF_K_v1lcsUfKkG7CSYg3Cf0/edit?tab=t.0)
+* [Vercel Deploy Link](https://medrelay-blush.vercel.app/)
 * [App ScreenShots]()
 * [Sprint demo video]()
 * [Sprint retrospective](https://docs.google.com/document/d/1j1RwS-A7Dj76sTjYz3ht1Gs9jzOkAOnNZ_MxTR4YtZg/edit?tab=t.0)
