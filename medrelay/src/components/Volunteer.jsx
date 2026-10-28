@@ -7,10 +7,12 @@ return(
         <Row>
             <Col>
                 <h1>Volunteer</h1>
-                <h2>Join our team of dedicated volunteers!</h2>
-                <p>As a volunteer, you will have the opportunity to make a real difference in your community. Whether it's helping with logistics, providing support to those in need, or spreading awareness about our mission, your contribution is invaluable.</p>
-                <img src={image} width = "30%" alt="Volunteer" className="volunteer-image" />
-                <Button className="register_btn">Register to Volunteer</Button>
+    <div className="volunteer-content">
+                    <h2>Join our team of dedicated volunteers!</h2>
+                    <p>As a volunteer, you will have the opportunity to make a real difference in your community. Whether it's helping with logistics, providing support to those in need, or spreading awareness about our mission, your contribution is invaluable.</p>
+                    <img src={image} width = "30%" alt="Volunteer" className="volunteer-image" />
+                    <Button className="register_btn">Register to Volunteer</Button>
+                </div>
             </Col>
         </Row>
     </Container>
