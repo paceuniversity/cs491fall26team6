@@ -1,5 +1,6 @@
-import './inventory.css'
-import React, { useState } from 'react'
+import './inventory.css';
+import React, { useState, useEffect } from 'react';
+import Button from 'react-bootstrap/Button';
 
 export default function Inventory() {
     //define the inventory array in react state
@@ -47,6 +48,21 @@ export default function Inventory() {
         setInventory(updatedInventory);
     };
 
+    //button to add a new item
+    const addButton = (
+        <Button onClick={() => setIsAdding(true)}>
+            Add Item
+        </Button>
+    );
+
+    //button to remove an item
+    const removeButton = (id) => (
+        <Button onClick={() => setInventory(inventory.filter(item => item.id !== id))}>
+            Remove
+        </Button>
+    );
+
+    
     // return (
     //     <div className="inventory">
     //         <h1>Inventory</h1>
