@@ -1,8 +1,12 @@
 import './inventory.css';
 import React, { useState, useEffect } from 'react';
 import Button from 'react-bootstrap/Button';
+import { useReactTable } from '@tanstack/react-table'
 
 export default function Inventory() {
+    //react table for main inventory
+    const table = useReactTable(options);
+
     //define the inventory array in react state
     const [inventory, setInventory] = useState([
         {
@@ -61,15 +65,4 @@ export default function Inventory() {
             Remove
         </Button>
     );
-
-    
-    // return (
-    //     <div className="inventory">
-    //         <h1>Inventory</h1>
-    //         <ul>
-    //             {inventory.map((item, index) => (
-    //                 <li key={index}>{item.name} - {item.quantity}</li>
-    //             ))}
-    //         </ul>
-    //     </div>
-    // );
+}
