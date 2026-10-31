@@ -5,6 +5,7 @@ import logo from "./assets/MedRelay.png";
 import Home from "./components/Home";
 import NGO from "./components/ngo";
 import Volunteer from "./components/Volunteer";
+import Inventory from "./components/inventory";
 function App() {
   return (
     <BrowserRouter>
@@ -22,16 +23,18 @@ function App() {
             <Nav.Link as={Link} to="/">Home</Nav.Link>
             <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
             <Nav.Link as={Link} to="/volunteer">Volunteer</Nav.Link>
+            <Nav.Link as={Link} to="/inventory">Inventory</Nav.Link>
           </Nav>
         </Container>
       </Navbar>
 
       <Container>
-       <Routes>
+        <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/volunteer" element={<Volunteer />} />
             <Route path="/ngo" element={<NGO />} />
-            </Routes>
+            <Route path="/inventory" element={<Inventory />} />
+          </Routes>
       </Container>
     </BrowserRouter>
   );
