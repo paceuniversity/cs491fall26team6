@@ -1,12 +1,24 @@
 import { Container, Nav, Navbar } from "react-bootstrap";
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Route, Routes, Navigate} from "react-router-dom";
+import { useAuth } from "./contexts/authContext";
+import Login from "./components/auth/login";
 import "./App.css";
 import logo from "./assets/MedRelay.png";
 import Home from "./components/Home";
 import NGO from "./components/ngo";
 import Volunteer from "./components/Volunteer";
 import Inventory from "./components/inventory";
+
+
 function App() {
+    const { userLoggedIn } = useAuth();
+if (!userLoggedIn) {
+  return (
+    <BrowserRouter>
+      <Login />
+    </BrowserRouter>
+  );
+}
   return (
     <BrowserRouter>
       <Navbar bg="light" expand="lg">
@@ -34,10 +46,12 @@ function App() {
             <Route path="/volunteer" element={<Volunteer />} />
             <Route path="/ngo" element={<NGO />} />
             <Route path="/inventory" element={<Inventory />} />
+            <Route path="/login" element={<Navigate to="/" replace />} />
           </Routes>
       </Container>
     </BrowserRouter>
   );
 }
+
 
 export default App;
