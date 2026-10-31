@@ -1,6 +1,6 @@
-import './inventory.css';
 import { Container } from 'react-bootstrap';
-import { useReactTable } from '@tanstack/react-table';
+import './inventory.css';
+
 
 export default function Inventory() {
     //react table for main inventory
