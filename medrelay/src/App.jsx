@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Route, Routes, Navigate} from "react-router-dom";
 import { useAuth } from "./contexts/authContext";
 import Login from "./components/auth/login";
 import "./App.css";
+
 import logo from "./assets/MedRelay.png";
 import Home from "./components/Home";
 import NGO from "./components/ngo";
