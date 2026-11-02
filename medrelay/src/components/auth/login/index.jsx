@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Card, Container, Form } from "react-bootstrap";
-import { doSignInWithEmailAndPassword } from "../../../firebase/auth";
+import { Link } from "react-router-dom";
+import { doSignInWithEmailAndPassword, getAuthErrorMessage } from "../../../firebase/auth";
 import "./login.css";
 
 function Login() {
@@ -18,7 +19,8 @@ function Login() {
         try {
             await doSignInWithEmailAndPassword(email, password);
         } catch (err) {
-            setError(err.message);
+            console.error("Error signing in:", err);
+            setError(getAuthErrorMessage(err));
         } finally {
             setIsSigningIn(false);
         }
@@ -59,6 +61,10 @@ function Login() {
                             {isSigningIn ? "Signing in..." : "Sign in"}
                         </Button>
                     </Form>
+
+                    <p className="login_switch">
+                        New to MedRelay? <Link to="/signup">Sign up</Link>
+                    </p>
                 </Card.Body>
             </Card>
         </Container>
