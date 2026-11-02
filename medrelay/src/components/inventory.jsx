@@ -1,16 +1,24 @@
-import { Container } from 'react-bootstrap';
+import {
+    columnFilteringFeature,
+    createColumnHelper,
+    createFilteredRowModel,
+    createPaginatedRowModel,
+    createSortedRowModel,
+    filterFn_equalsString,
+    filterFn_includesString,
+    globalFilteringFeature,
+    rowPaginationFeature,
+    rowSortingFeature,
+    sortFn_alphanumeric,
+    sortFn_basic,
+    sortFn_text,
+    tableFeatures,
+    
+} from '@tanstack/react-table';
+
 import './inventory.css';
 
-
-export default function Inventory() {
-    //react table for main inventory
-    //const table = useReactTable(options);
-    <Container>
-                <h1>MedRelay Inventory!</h1>
-
-    </Container>
-    
-    const sampleInventory = [
+const sampleInventory = [
     {
         id: 'item-001',
         itemName: 'Nitrile Gloves (Box of 100)',
@@ -56,6 +64,63 @@ export default function Inventory() {
         minQuantity: 40,
         expirationDate: '2026-09-30',
     },
-    ];
+];
 
-}
+const features = tableFeatures({
+    columnFilteringFeature,
+    globalFilteringFeature,
+    rowSortingFeature,
+    rowPaginationFeature,
+    filteredRowModel: createFilteredRowModel(),
+    sortedRowModel: createSortedRowModel(),
+    paginatedRowModel: createPaginatedRowModel(),
+    filterFns: { includesString: filterFn_includesString, equalsString: filterFn_equalsString },
+    sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic, text: sortFn_text },
+});
+
+const helper = createColumnHelper();
+
+const columns = helper.columns([
+    helper.accessor('itemName', {
+        header: 'Item',
+        sortFn: 'text',
+    }),
+    helper.accessor('category', {
+        header: 'Category',
+        sortFn: 'text',
+        filterFn: 'equalsString',
+    }),
+    helper.accessor('lotNumber', {
+        header: 'Lot Number',
+        sortFn: 'alphanumeric',
+    }),
+    helper.accessor('quantity', {
+        header: 'Quantity',
+        sortFn: 'basic',
+        enableGlobalFilter: false,
+        meta: { className: 'text-end' },
+    }),
+    helper.accessor('minQuantity', {
+        header: 'Minimum',
+        sortFn: 'basic',
+        enableGlobalFilter: false,
+        meta: { className: 'text-end' },
+    }),
+    helper.accessor('expirationDate', {
+        header: 'Expires',
+        sortFn: 'basic',
+        enableGlobalFilter: false,
+        cell: ({ getValue }) => parseDate(getValue()).toLocaleDateString(),
+    }),
+    helper.accessor(getStatus, {
+        id: 'status',
+        header: 'Status',
+        sortFn: (rowA, rowB, columnId) =>
+            getStatusRank(rowA.getValue(columnId)) - getStatusRank(rowB.getValue(columnId)),
+        filterFn: 'equalsString',
+        enableGlobalFilter: false,
+        cell: ({ getValue }) => <StatusBadge label={getValue()} />,
+    }),
+]);
+
+
