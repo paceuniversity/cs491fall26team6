@@ -123,4 +123,48 @@ const columns = helper.columns([
     }),
 ]);
 
+function getStatusRank(label) {
+    return STATUSES.findIndex((status) => status.label === label);
+}
 
+function StatusBadge({ label }) {
+    const status = STATUSES[getStatusRank(label)];
+    return <Badge bg={status.bg} text={status.text}>{label}</Badge>;
+}
+
+//ordered from most to least urgent, which is also the sort order for the Status column
+const STATUSES = [
+    { label: 'Expired', bg: 'danger' },
+    { label: 'Out of Stock', bg: 'dark' },
+    { label: 'Expiring Soon', bg: 'warning', text: 'dark' },
+    { label: 'Low Stock', bg: 'info', text: 'dark' },
+    { label: 'In Stock', bg: 'success' },
+];
+
+// Each item gets one status: the most urgent one that applies
+function getStatus(item) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const daysLeft = (parseDate(item.expirationDate) - today) / MS_PER_DAY;
+
+    if (daysLeft < 0) return 'Expired';
+    if (item.quantity === 0) return 'Out of Stock';
+    if (daysLeft <= EXPIRING_SOON_DAYS) return 'Expiring Soon';
+    if (item.quantity < item.minQuantity) return 'Low Stock';
+    return 'In Stock';
+}
+
+const initialState = {
+    sorting: [{ id: 'expirationDate', desc: false }],
+    pagination: { pageIndex: 0, pageSize: 10 },
+};
+
+const getRowId = (item) => item.id;
+
+const EXPIRING_SOON_DAYS = 90;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+//T00:00:00 keeps the date in local time
+function parseDate(dateString) {
+    return new Date(`${dateString}T00:00:00`);
+}
