@@ -12,22 +12,19 @@ export function AuthProvider({ children }) {
     const [currentUser, setCurrentUser] = useState(null);
     const [userLoggedIn, setUserLoggedIn] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [authError, setAuthError] = useState('');
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, initializeUser)
+        const unsubscribe = onAuthStateChanged(auth, (user) => {
+            setCurrentUser(user);
+            setUserLoggedIn(Boolean(user));
+            setLoading(false);
+        }, () => {
+            setAuthError('Unable to check your sign-in status. Please reload the page to try again.');
+            setLoading(false);
+        })
         return unsubscribe;
     }, [])
-
-    async function initializeUser(user) {
-        if (user) {
-            setCurrentUser({...user});
-            setUserLoggedIn(true);
-        } else {
-            setCurrentUser(null);
-            setUserLoggedIn(false);
-        }
-        setLoading(false);
-    }
 
     const value = {
         currentUser,
@@ -37,7 +34,11 @@ export function AuthProvider({ children }) {
 
     return (
         <AuthContext.Provider value={value}>
-            {!loading && children}
+            {loading ? (
+                <p role="status" className="p-4">Checking sign-in status...</p>
+            ) : authError ? (
+                <p role="alert" className="p-4 text-danger">{authError}</p>
+            ) : children}
         </AuthContext.Provider>
     )
 }

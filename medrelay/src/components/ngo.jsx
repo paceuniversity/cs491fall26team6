@@ -76,10 +76,10 @@ function Ngo() {
                         {!loading && !error && searchTerm && (
                             matches.length > 0 ? (
                                 matches.map((supply) => (
-                                    <div key={supply.id} className="border rounded p-3 mb-2">
-                                        <h3 className="fs-5">{supply.name}</h3>
+                                    <div key={supply.id} className="supply_item">
+                                        <p>Supply Name: {supply.name}</p>
                                         <p>Type: {supply.type}</p>
-                                        <p className="mb-0">Quantity: {supply.quantity}</p>
+                                        <p>Quantity: {supply.quantity}</p>
                                     </div>
                                 ))
                             ) : (

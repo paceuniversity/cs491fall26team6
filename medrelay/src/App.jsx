@@ -1,25 +1,45 @@
-import { Container, Nav, Navbar } from "react-bootstrap";
-import { BrowserRouter, Link, Route, Routes, Navigate} from "react-router-dom";
-import { useAuth } from "./contexts/authContext";
-import Login from "./components/auth/login";
+import { useState } from "react";
+import { Button, Container, Nav, Navbar } from "react-bootstrap";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
+import Login from "./components/auth/login";
+import { useAuth } from "./contexts/authContext";
+import { doSignOut } from "./firebase/auth";
 
 import logo from "./assets/MedRelay.png";
 import Home from "./components/Home";
+import Inventory from "./components/inventory";
 import NGO from "./components/ngo";
 import Volunteer from "./components/Volunteer";
-import Inventory from "./components/inventory";
 
 
 function App() {
-    const { userLoggedIn } = useAuth();
-if (!userLoggedIn) {
-  return (
-    <BrowserRouter>
-      <Login />
-    </BrowserRouter>
-  );
-}
+  const { userLoggedIn } = useAuth();
+  const [signOutError, setSignOutError] = useState("");
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    setSignOutError("");
+    try {
+      await doSignOut();
+    } catch {
+      setSignOutError("Unable to sign out. Please try again.");
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
+  if (!userLoggedIn) {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
   return (
     <BrowserRouter>
       <Navbar bg="light" expand="lg">
@@ -37,11 +57,15 @@ if (!userLoggedIn) {
             <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
             <Nav.Link as={Link} to="/volunteer">Volunteer</Nav.Link>
             <Nav.Link as={Link} to="/inventory">Inventory</Nav.Link>
+            <Button onClick={handleSignOut} disabled={isSigningOut}>
+              {isSigningOut ? "Signing out..." : "Sign out"}
+            </Button>
           </Nav>
         </Container>
       </Navbar>
 
       <Container>
+        {signOutError && <p role="alert" className="text-danger">{signOutError}</p>}
         <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/volunteer" element={<Volunteer />} />
