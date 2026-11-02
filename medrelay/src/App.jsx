@@ -3,7 +3,7 @@ import { Button, Container, Nav, Navbar } from "react-bootstrap";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import Login from "./components/auth/login";
-import { useAuth } from "./contexts/authContext";
+import { useAuth } from "./contexts/authContext/useAuth";
 import { doSignOut } from "./firebase/auth";
 
 import logo from "./assets/MedRelay.png";
