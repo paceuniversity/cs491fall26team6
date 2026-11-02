@@ -17,3 +17,21 @@ export const doSignInWithEmailAndPassword = async (email, password) => {
 export const doSignOut = () => {
     return auth.signOut();
 }
+
+// Plain-English messages for the Firebase Auth error codes users are likely to hit.
+const AUTH_ERROR_MESSAGES = {
+    "auth/invalid-credential": "Incorrect email or password.",
+    "auth/wrong-password": "Incorrect email or password.",
+    "auth/user-not-found": "Incorrect email or password.",
+    "auth/invalid-email": "Please enter a valid email address.",
+    "auth/missing-password": "Please enter your password.",
+    "auth/email-already-in-use": "An account with this email already exists. Try signing in instead.",
+    "auth/weak-password": "Password must be at least 6 characters.",
+    "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.",
+    "auth/network-request-failed": "Network error. Check your connection and try again.",
+    "auth/user-disabled": "This account has been disabled.",
+};
+
+export const getAuthErrorMessage = (error) => {
+    return AUTH_ERROR_MESSAGES[error?.code] || "Something went wrong. Please try again.";
+}

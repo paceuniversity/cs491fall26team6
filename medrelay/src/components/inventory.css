@@ -1,0 +1,37 @@
+.inventory_page {
+    padding-top: 32px;
+    padding-bottom: 48px;
+    text-align: left;
+}
+
+.inventory_page .inventory_title {
+    margin: 0 0 24px;
+    font-size: 40px;
+    letter-spacing: normal;
+    color: #21618c;
+}
+
+.inventory_count {
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #21618c;
+}
+
+.inventory_page td {
+    white-space: nowrap;
+}
+
+.inventory_sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.inventory_sort:hover {
+    text-decoration: underline;
+}

@@ -1,0 +1,25 @@
+.signup_container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 48px;
+    padding-bottom: 48px;
+}
+
+.signup_card {
+    width: 100%;
+    max-width: 400px;
+    box-shadow: var(--shadow);
+}
+
+.signup_title {
+    margin: 8px 0 24px;
+    font-size: 32px;
+    letter-spacing: normal;
+    color: #21618c;
+}
+
+.signup_switch {
+    margin: 16px 0 0;
+}
