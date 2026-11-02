@@ -22,29 +22,7 @@ This application is a medical supply redistribution platform designed to connect
 [Product Backlog](https://docs.google.com/spreadsheets/d/12bWh-xdSXtt44OjyC-B8NXPcAYTzK_78jLB5GFDwH0c/edit?gid=8#gid=8)
 
 ## Architecture & Design
-[Architecture & Design](## Architecture & Design
-
-MedRelay is a web-based platform designed to connect three types of users: **Non-Governmental Organizations (NGOs), Volunteers, and Donors**. The platform aims to facilitate donation coordination and connect available resources with community needs.
-
-### System Architecture
-
-- **Frontend:** React.js with Vite for user interfaces and application navigation.
-- **Authentication:** Firebase Authentication for user registration and secure login.
-- **Database:** Firebase services for storing and managing application data.
-- **Deployment:** Vercel for hosting the web application.
-- **Version Control:** Git and GitHub for collaboration and source code management.
-
-### User Roles
-
-1. **NGOs:** Manage organizational profiles, donation requests, and coordination activities.
-2. **Volunteers:** Browse opportunities and assist in donation collection, distribution, and coordination.
-3. **Donors:** Provide donations and respond to community needs.
-
-### Architectural Structure
-
-Users (NGOs, Volunteers, Donors) → React Frontend → Firebase Authentication and Database
-
-The application is deployed through Vercel, with source code maintained on GitHub.)
+[Architecture & Design]()
 
 ## Process
 
