@@ -1,6 +1,6 @@
 # Team 6 
 
-## App Name: MedRelay
+## App Name: MedRelay <img src="public/logo.png" alt="MedRelay Logo" width="35" /> 
 
 ## Khaing Su, Jordan Butler, Martin Kapiti
 
