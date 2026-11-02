@@ -7,7 +7,7 @@ return(
                 <h2>Connecting communities, one relay at a time.</h2>
             <div>
                 <h3>How would you like to Help?</h3></div>
-
+                <p> Our Mission - To reduce unnecessary medical waste and improve the distribution of essential medical supplies to communities in need.</p>
     </Container>
 );
 }

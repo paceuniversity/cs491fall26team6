@@ -2,14 +2,14 @@
 **CS491 – Software Engineering | Fall 2026 | Team 6**
 ## Project Overview
 
-MedRelay is a non-profit web application designed to connect communities, volunteers, donors, and nonprofit organizations (NGOs) to support the distribution of medical supplies. Our goal is to make it easier for individuals and organizations to donate medical supplies, request needed resources from disaster areas and coordinate volunteer individual assistance.
+This application is a medical supply redistribution platform designed to connect hospitals, clinics, NGOs, donors, and volunteers. Organizations with surplus medical supplies can list available items, while healthcare or humanitarian organizations can post requests for supplies they urgently need. The goal is to reduce unnecessary medical waste, improve transparency, and help essential medical supplies reach communities in need more quickly and efficiently.This application aims to assist faster communication, more transparency and be accessible in a timely manner while reducing the unnecessary medical waste.
 
 ## Team Members and Responsibilities
 
 | Team Member | Responsibilities for Sprint 1|
 | Martin | Login/Logout, Firebase User Authentication, Home Page |
-| Jordan | Donate Page, Inventory Features |
-| Khaing | Volunteer Page, NGO Page |
+| Jordan | Donate Page; Inventory Features |
+| Khaing | Volunteer Page and NGO Page |
 
 ## Main Features
 
@@ -28,7 +28,6 @@ MedRelay is a non-profit web application designed to connect communities, volunt
 ### 4. Volunteer Page – Khaing
 - Displays volunteer opportunities.
 - Supports volunteer shift registration.
-- Helps volunteers participate in medical supply distribution.
 
 ### 5. NGO Page – Khaing
 - Provides NGO-related information and services.
@@ -42,12 +41,12 @@ MedRelay is a non-profit web application designed to connect communities, volunt
 | React | Frontend development |
 | JavaScript / JSX | Frontend functionality |
 |CSS | Page structure and styling |
-| React Bootstrap | Responsive UI components |
+| React Bootstrap and Tailwind | Responsive UI components |
 | React Router | Page navigation |
 | Firebase | Backend database |
 | Git | Version control |
-| GitHub | Repository and team collaboration |
-| Scrum | Agile project management |
+| GitHub | Repository and team collaboration, Pull requests and merges |
+| Scrum | Agile project management system |
 
 ## Development Methodology
 
@@ -62,35 +61,62 @@ We use:
 
 ## Project Structure
 
-cs491fall26team6/
+```text
+medrelay/
+├── public/
+│   ├── favicon.svg
+│   └── icons.svg
+├── src/
+│   ├── assets/
+│   │   ├── hero 2.png
+│   │   ├── hero 3.png
+│   │   ├── hero.png
+│   │   ├── MedRelay.png
+│   │   ├── ngo.jpg
+│   │   ├── react 2.svg
+│   │   ├── react 3.svg
+│   │   ├── react.svg
+│   │   ├── vite 2.svg
+│   │   ├── vite 3.svg
+│   │   ├── vite.svg
+│   │   └── volunteer.jpg
+│   ├── components/
+│   │   ├── auth/
+│   │   │   └── login/
+│   │   │       └── index.jsx
+│   │   ├── Home.css
+│   │   ├── Home.jsx
+│   │   ├── inventory.css
+│   │   ├── inventory.jsx
+│   │   ├── ngo.css
+│   │   ├── ngo.jsx
+│   │   ├── Volunteer.css
+│   │   └── Volunteer.jsx
+│   ├── contexts/
+│   │   └── authContext/
+│   │       └── index.jsx
+│   ├── firebase/
+│   │   ├── auth.js
+│   │   └── firebase.js
+│   ├── App.css
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── .gitignore
+├── eslint.config.js
+├── index.html
+├── package-lock.json
+├── package.json
+├── README(team6).md
 ├── README.md
-└── medrelay/
-    ├── src/
-    │   ├── assets/
-    │   ├── components/
-    │   │   ├── Home.jsx
-    │   │   ├── Home.css
-    │   │   ├── Volunteer.jsx
-    │   │   ├── Volunteer.css
-    │   │   ├── Donate.jsx
-    │   │   ├── Donate.css
-    │   │   ├── ngo.css
-    │   │   └── ngo.jsx
-    │   ├── App.jsx
-    │   ├── App.css
-    │   └── main.jsx
-    ├── package.json
-    └── vite.config.js
+└── vite.config.js
 ```
-
-Additional components and backend files will be documented as they are added.
-
 ## How to Run the Frontend
 ### Prerequisites
 - Node.js and npm install react
 - npm install react-bootstrap bootstrap react-router-dom
 - Git
-- VS Code or another code editor
+- VS Code or Kiro
 
 ### Installation
 
@@ -120,15 +146,13 @@ npm run dev
 
 **5. Open the application**
 
-Open the local URL displayed by Vite, typically:
+Open the local URL displayed by Vite using npm run dev bash;
 
 http://localhost:5173
 
 ## GitHub Collaboration
 
 Each team member works on their assigned features using Git branches.
-
-Our general development workflow is:
 
 ```bash
 git status
@@ -139,12 +163,11 @@ git push origin <your-branch-name>
 ```
 
 If the remote branch contains newer commits, integrate those changes and resolve any conflicts before pushing.
-
 Completed features are reviewed and merged into the team's main branch.
 
 ## Project Status
 
-**Status:** In Development
+**Status:** In Development Stage
 
 Features are being implemented and integrated throughout the semester.
 
@@ -158,5 +181,8 @@ Features are being implemented and integrated throughout the semester.
 - Improve responsive design and accessibility.
 
 ---
+## Deployment Website##
 
-**Pace University – CS491 Software Engineering – Fall 2026 – Team 6**
+```https://medrelay-blush.vercel.app/```
+
+*Pace University – CS491 Software Engineering – Fall 2026 – Team 6*
