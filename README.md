@@ -37,7 +37,7 @@ This application is a medical supply redistribution platform designed to connect
 ### Sprint 2
 
 * [Sprint planning](https://docs.google.com/spreadsheets/d/12bWh-xdSXtt44OjyC-B8NXPcAYTzK_78jLB5GFDwH0c/edit?gid=965770360#gid=965770360)
-* [Scrums]()
+* [Scrums](https://docs.google.com/document/d/1-DkcEymdT01pKRjRK_-GF_K_v1lcsUfKkG7CSYg3Cf0/edit?tab=t.0)
 * [Sprint demo video]()
 * [Sprint retrospective]()
 
