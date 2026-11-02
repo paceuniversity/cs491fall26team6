@@ -79,7 +79,7 @@ function Ngo() {
                                     <div key={supply.id} className="supply_item">
                                         <p>Supply Name: {supply.name}</p>
                                         <p>Type: {supply.type}</p>
-                                        <p>Quantity: {supply.quantity}</p>
+                                        <p>Quantity: {supply.count}</p>
                                     </div>
                                 ))
                             ) : (
