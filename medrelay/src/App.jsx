@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { Button, Container, Nav, Navbar } from "react-bootstrap";
-import { BrowserRouter, Link, Route, Routes, Navigate} from "react-router-dom";
-import { useAuth } from "./contexts/authContext";
-import Login from "./components/auth/login";
-import { doSignOut } from "./firebase/auth";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
+import Login from "./components/auth/login";
+import { useAuth } from "./contexts/authContext";
+import { doSignOut } from "./firebase/auth";
 
 import logo from "./assets/MedRelay.png";
 import Home from "./components/Home";
+import Inventory from "./components/inventory";
 import NGO from "./components/ngo";
 import Volunteer from "./components/Volunteer";
-import Inventory from "./components/inventory";
 
 
 function App() {
