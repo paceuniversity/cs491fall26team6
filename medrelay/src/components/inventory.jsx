@@ -13,10 +13,11 @@ import {
     sortFn_basic,
     sortFn_text,
     tableFeatures,
-    
+    useTable,
 } from '@tanstack/react-table';
-
 import './inventory.css';
+import { useState } from 'react';
+import { Badge, Card, Col, Container, Form, Pagination, Row, Table } from 'react-bootstrap';
 
 const sampleInventory = [
     {
@@ -167,4 +168,154 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 //T00:00:00 keeps the date in local time
 function parseDate(dateString) {
     return new Date(`${dateString}T00:00:00`);
+}
+
+export default function Inventory() {
+    const [inventory] = useState(sampleInventory);
+
+    const table = useTable({ features, columns, data: inventory, initialState, getRowId });
+
+    const statusCounts = {};
+    inventory.forEach((item) => {
+        const status = getStatus(item);
+        statusCounts[status] = (statusCounts[status] ?? 0) + 1;
+    });
+
+    const summaryCards = [
+        { title: 'Total Items', count: inventory.length, color: 'primary' },
+        {
+            title: 'Low or Out of Stock',
+            count: (statusCounts['Low Stock'] ?? 0) + (statusCounts['Out of Stock'] ?? 0),
+            color: 'info',
+        },
+        { title: 'Expiring Soon', count: statusCounts['Expiring Soon'] ?? 0, color: 'warning' },
+        { title: 'Expired', count: statusCounts['Expired'] ?? 0, color: 'danger' },
+    ];
+
+    const categories = [...new Set(inventory.map((item) => item.category))].sort();
+    const categoryColumn = table.getColumn('category');
+    const statusColumn = table.getColumn('status');
+    const rows = table.getRowModel().rows;
+    const filteredCount = table.getFilteredRowModel().rows.length;
+    const { pageIndex } = table.state.pagination;
+
+    return (
+        <Container className="inventory_page">
+            <h1 className="inventory_title">Donation Inventory</h1>
+
+            <Row xs={2} lg={4} className="g-3 mb-4">
+                {summaryCards.map((card) => (
+                    <Col key={card.title}>
+                        <Card border={card.color} className="h-100">
+                            <Card.Body>
+                                <div className="inventory_count">{card.count}</div>
+                                <div className="text-muted">{card.title}</div>
+                            </Card.Body>
+                        </Card>
+                    </Col>
+                ))}
+            </Row>
+
+            <Row className="g-2 mb-3">
+                <Col xs={12} md={6}>
+                    <Form.Control
+                        type="search"
+                        placeholder="Search by item, category, or lot number..."
+                        aria-label="Search inventory"
+                        value={table.state.globalFilter ?? ''}
+                        onChange={(event) => table.setGlobalFilter(event.target.value)}
+                    />
+                </Col>
+                <Col xs={6} md={3}>
+                    <Form.Select
+                        aria-label="Filter by category"
+                        value={categoryColumn.getFilterValue() ?? ''}
+                        onChange={(event) => categoryColumn.setFilterValue(event.target.value || undefined)}
+                    >
+                        <option value="">All categories</option>
+                        {categories.map((category) => (
+                            <option key={category} value={category}>{category}</option>
+                        ))}
+                    </Form.Select>
+                </Col>
+                <Col xs={6} md={3}>
+                    <Form.Select
+                        aria-label="Filter by status"
+                        value={statusColumn.getFilterValue() ?? ''}
+                        onChange={(event) => statusColumn.setFilterValue(event.target.value || undefined)}
+                    >
+                        <option value="">All statuses</option>
+                        {STATUSES.map((status) => (
+                            <option key={status.label} value={status.label}>{status.label}</option>
+                        ))}
+                    </Form.Select>
+                </Col>
+            </Row>
+
+            <Table responsive hover className="align-middle">
+                <thead>
+                    {table.getHeaderGroups().map((group) => (
+                        <tr key={group.id}>
+                            {group.headers.map((header) => {
+                                const sorted = header.column.getIsSorted();
+                                return (
+                                    <th
+                                        key={header.id}
+                                        className={header.column.columnDef.meta?.className}
+                                        aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'}
+                                    >
+                                        <button
+                                            type="button"
+                                            className="inventory_sort"
+                                            onClick={header.column.getToggleSortingHandler()}
+                                        >
+                                            <table.FlexRender header={header} />
+                                            <span aria-hidden="true">
+                                                {sorted === 'asc' ? ' ▲' : sorted === 'desc' ? ' ▼' : ''}
+                                            </span>
+                                        </button>
+                                    </th>
+                                );
+                            })}
+                        </tr>
+                    ))}
+                </thead>
+                <tbody>
+                    {rows.map((row) => (
+                        <tr key={row.id}>
+                            {row.getAllCells().map((cell) => (
+                                <td key={cell.id} className={cell.column.columnDef.meta?.className}>
+                                    <table.FlexRender cell={cell} />
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                    {rows.length === 0 && (
+                        <tr>
+                            <td colSpan={columns.length} className="text-center text-muted py-4">
+                                No matching items found.
+                            </td>
+                        </tr>
+                    )}
+                </tbody>
+            </Table>
+
+            <div className="d-flex justify-content-between align-items-center">
+                <span className="text-muted">
+                    Showing {rows.length} of {filteredCount} {filteredCount === 1 ? 'item' : 'items'}
+                </span>
+                <Pagination className="mb-0">
+                    <Pagination.Prev
+                        disabled={!table.getCanPreviousPage()}
+                        onClick={() => table.previousPage()}
+                    />
+                    <Pagination.Item active>{pageIndex + 1}</Pagination.Item>
+                    <Pagination.Next
+                        disabled={!table.getCanNextPage()}
+                        onClick={() => table.nextPage()}
+                    />
+                </Pagination>
+            </div>
+        </Container>
+    );
 }
