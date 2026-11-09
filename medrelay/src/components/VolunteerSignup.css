@@ -185,3 +185,30 @@
     text-align: left;
   }
 }
+
+.volunteer-records {
+  margin: 24px 0 32px;
+  padding: 24px;
+  border: 1px solid #dce6eb;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.volunteer-records h2 {
+  color: #21618c;
+  font-size: 1.4rem;
+  margin-bottom: 12px;
+}
+
+.volunteer-records th,
+.volunteer-records td {
+  font-size: 0.8rem;
+  min-width: 120px;
+}
+
+.volunteer-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 160px;
+}
