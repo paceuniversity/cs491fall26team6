@@ -60,19 +60,33 @@ async function signUpForShift(shift, user) {
   });
 }
 
-// Which shifts has this volunteer signed up for?
-// Returns a map of shiftId -> signupDocId so we can cancel later.
-async function getMySignups(volunteerId) {
-  const q = query(
+// Read records separately from open shifts so closed shifts remain accessible.
+async function getMySignupRecords(volunteerId) {
+  const snapshot = await getDocs(query(
     collection(db, "signups"),
     where("volunteerId", "==", volunteerId)
-  );
-  const snapshot = await getDocs(q);
-  const map = {};
-  snapshot.docs.forEach((d) => {
-    map[d.data().shiftId] = d.id;
+  ));
+  return snapshot.docs.map((d) => ({ ...d.data(), id: d.id }))
+    .sort((a, b) => (b.signedUpAt?.toMillis?.() ?? 0) - (a.signedUpAt?.toMillis?.() ?? 0));
+}
+
+async function getMySignups(volunteerId) {
+  const records = await getMySignupRecords(volunteerId);
+  return Object.fromEntries(records.map((record) => [record.shiftId, record.id]));
+}
+
+// Completion preserves the signup as a record and does not reopen its spot.
+async function completeSignup(signupId, volunteerId) {
+  const signupRef = doc(db, "signups", signupId);
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(signupRef);
+    if (!snapshot.exists()) throw new Error("This signup no longer exists. Reload your records.");
+    const signup = snapshot.data();
+    if (signup.volunteerId !== volunteerId) throw new Error("This signup does not belong to you.");
+    if (signup.status === "completed") return;
+    if (signup.status !== "scheduled") throw new Error("Only scheduled signups can be marked complete.");
+    transaction.update(signupRef, { status: "completed", completedAt: serverTimestamp() });
   });
-  return map;
 }
 
 // Delete the signup and restore its spot together, at most once.
@@ -85,6 +99,9 @@ async function cancelSignup(shiftId, signupId, volunteerId) {
     const signup = signupSnapshot.data();
     if (signup.shiftId !== shiftId || signup.volunteerId !== volunteerId) {
       throw new Error("This signup does not belong to you or this shift.");
+    }
+    if (signup.status !== "scheduled") {
+      throw new Error("Only scheduled signups can be canceled.");
     }
     const shiftSnapshot = await transaction.get(shiftRef);
     if (shiftSnapshot.exists()) {
@@ -99,5 +116,5 @@ async function cancelSignup(shiftId, signupId, volunteerId) {
 }
 
 // Export all helpers so components can call them.
-export { cancelSignup, getMySignups, getOpenShifts, signUpForShift };
+export { cancelSignup, completeSignup, getMySignupRecords, getMySignups, getOpenShifts, signUpForShift };
 
