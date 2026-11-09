@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Container, Dropdown, Row, Spinner } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/authContext/useAuth";
-import { getOpenShifts, signUpForShift } from "./shifts";
+import { cancelSignup, getMySignups, getOpenShifts, signUpForShift } from "./shifts";
+import "./VolunteerSignup.css";
 
 const CATEGORIES = [
   "Transportation",
@@ -105,29 +106,41 @@ function VolunteerSignup() {
   }
 
   return (
-    <Container className="signup-container">
+    <Container className="volunteer-signup">
+      <header className="volunteer-signup-header">
+      <p className="volunteer-signup-eyebrow">Make a difference</p>
       <h1>Available Volunteer Shifts</h1>
       <p className="text-muted">Browse nearby pickup and delivery tasks and sign up for a shift.</p>
+      </header>
 
-      <Dropdown className="mb-3" onSelect={selectCategory}>
+      <div className="volunteer-signup-toolbar">
+      <span id="category-filter-label">Filter by category</span>
+      <Dropdown onSelect={selectCategory}>
         <Dropdown.Toggle variant="success" id="category-filter">
           {activeType || "All categories"}
         </Dropdown.Toggle>
         <Dropdown.Menu>
-          <Dropdown.Item eventKey="">All categories</Dropdown.Item>
+          <Dropdown.Item eventKey="" active={!activeType}>All categories</Dropdown.Item>
           {CATEGORIES.map((c) => (
-            <Dropdown.Item key={c} eventKey={c}>{c}</Dropdown.Item>
+            <Dropdown.Item key={c} eventKey={c} active={activeType === c}>{c}</Dropdown.Item>
           ))}
         </Dropdown.Menu>
       </Dropdown>
+      </div>
 
       {successMsg && <Alert variant="success">{successMsg}</Alert>}
       {error && <Alert variant="danger">{error}</Alert>}
 
       {loading ? (
-        <Spinner animation="border" role="status" />
+        <div className="volunteer-signup-state" role="status">
+          <Spinner animation="border" aria-hidden="true" />
+          <p>Loading volunteer shifts...</p>
+        </div>
       ) : shifts.length === 0 ? (
-        <p>No open shifts in this category right now.</p>
+        <div className="volunteer-signup-state">
+          <h2>No open shifts right now</h2>
+          <p>Try another category or check back soon for new opportunities.</p>
+        </div>
       ) : (
         <Row xs={1} md={2} lg={3} className="g-3">
           {shifts.map((shift) => {
@@ -151,7 +164,9 @@ function VolunteerSignup() {
                       {formatInZone(shift.startTime, localZone)} &ndash;{" "}
                       {formatInZone(shift.endTime, localZone)}
                     </div>
-                    <div className="mt-2">Spots left: {Math.max(spotsLeft, 0)}</div>
+                    <div className={`shift-availability${full ? " is-full" : ""}`}>
+                      {alreadySignedUp ? "You're signed up · " : ""}Spots left: {Math.max(spotsLeft, 0)}
+                    </div>
                   </Card.Body>
                   <Card.Footer>
                     {alreadySignedUp ? (
