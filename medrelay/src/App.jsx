@@ -12,6 +12,7 @@ import Home from "./components/Home";
 import Inventory from "./components/inventory";
 import NGO from "./components/ngo";
 import Volunteer from "./components/Volunteer";
+import VolunteerSignup from "./components/VolunteerSignup";
 
 
 function App() {
@@ -71,6 +72,7 @@ function App() {
         <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/volunteer" element={<Volunteer />} />
+            <Route path="/volunteer/signup" element={<VolunteerSignup />} />
             <Route path="/ngo" element={<NGO />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/login" element={<Navigate to="/" replace />} />

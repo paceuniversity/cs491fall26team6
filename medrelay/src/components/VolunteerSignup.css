@@ -1,0 +1,214 @@
+.volunteer-signup {
+  padding: 32px 0 56px;
+  color: #263e4d;
+  text-align: left;
+  color-scheme: light;
+}
+
+.volunteer-signup .volunteer-signup-header {
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px solid #dce9f0;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #edf6fc, #f1faf5);
+}
+
+.volunteer-signup .volunteer-signup-eyebrow {
+  margin-bottom: 12px;
+  color: #21618c;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.volunteer-signup h1 {
+  margin: 0 0 12px;
+  color: #21618c;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.volunteer-signup .text-muted {
+  color: #60717d !important;
+}
+
+.volunteer-signup-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 24px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.volunteer-signup .dropdown-menu {
+  max-width: calc(100vw - 48px);
+  padding: 8px;
+  border-color: #dce9f0;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(33 97 140 / 12%);
+}
+
+.volunteer-signup .dropdown-item {
+  padding: 8px 12px;
+  border-radius: 6px;
+  white-space: normal;
+}
+
+.volunteer-signup .dropdown-item.active {
+  background-color: #21618c;
+}
+
+.volunteer-signup .shift-card {
+  overflow: hidden;
+  border: 1px solid #dce6eb;
+  border-radius: 16px;
+  background: #fff;
+  color: #263e4d;
+  box-shadow: 0 4px 16px rgb(28 62 82 / 6%);
+}
+
+.volunteer-signup .card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 24px;
+}
+
+.volunteer-signup .badge {
+  padding: 7px 10px;
+  background-color: #eaf3f9 !important;
+  color: #21618c;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.volunteer-signup .card-title {
+  margin: 8px 0 12px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.volunteer-signup .card-subtitle {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.volunteer-signup .shift-time {
+  width: 100%;
+  margin-top: 12px;
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
+.volunteer-signup .shift-time strong {
+  display: block;
+}
+
+.volunteer-signup .shift-time.local {
+  padding-top: 12px;
+  border-top: 1px solid #edf1f4;
+}
+
+.volunteer-signup .shift-availability {
+  margin-top: 20px;
+  color: #167049;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.volunteer-signup .shift-availability.is-full {
+  color: #60717d;
+}
+
+.volunteer-signup .card-footer {
+  padding: 0 24px 24px;
+  border: 0;
+  background: transparent;
+}
+
+.volunteer-signup .btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.volunteer-signup .card-footer .btn {
+  width: 100%;
+}
+
+.volunteer-signup .btn:focus-visible,
+.volunteer-signup .dropdown-item:focus-visible {
+  outline: 3px solid #21618c;
+  outline-offset: 3px;
+}
+
+.volunteer-signup-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  border: 1px dashed #c8dce7;
+  border-radius: 16px;
+  background: #f7fafc;
+  color: #60717d;
+  text-align: center;
+}
+
+.volunteer-signup-state h2 {
+  margin: 0;
+  color: #21618c;
+  font-size: 1.25rem;
+}
+
+@media (max-width: 575.98px) {
+  .volunteer-signup {
+    padding-top: 20px;
+  }
+
+  .volunteer-signup-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .volunteer-signup .dropdown-toggle {
+    width: 100%;
+    text-align: left;
+  }
+}
+
+.volunteer-records {
+  margin: 24px 0 32px;
+  padding: 24px;
+  border: 1px solid #dce6eb;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.volunteer-records h2 {
+  color: #21618c;
+  font-size: 1.4rem;
+  margin-bottom: 12px;
+}
+
+.volunteer-records th,
+.volunteer-records td {
+  font-size: 0.8rem;
+  min-width: 120px;
+}
+
+.volunteer-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 160px;
+}
