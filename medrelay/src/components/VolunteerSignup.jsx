@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Container, Dropdown, Row, Spinner } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/authContext/useAuth";
-import { getMySignupShiftIds, getOpenShifts, signUpForShift } from "./shifts";
+import { getOpenShifts, signUpForShift } from "./shifts";
 
 const CATEGORIES = [
   "Transportation",
@@ -33,23 +33,25 @@ function VolunteerSignup() {
   const activeType = searchParams.get("type") || "";
 
   const [shifts, setShifts] = useState([]);
-  const [mySignupIds, setMySignupIds] = useState([]);
+  const [mySignups, setMySignups] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [signingUpId, setSigningUpId] = useState("");
+  const [cancelingId, setCancelingId] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
   const loadShifts = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [openShifts, signupIds] = await Promise.all([
+      const [openShifts, signupMap] = await Promise.all([
         getOpenShifts(activeType || undefined),
-        currentUser ? getMySignupShiftIds(currentUser.uid) : Promise.resolve([]),
+        currentUser ? getMySignups(currentUser.uid) : Promise.resolve({}),
       ]);
       setShifts(openShifts);
-      setMySignupIds(signupIds);
-    } catch {
+      setMySignups(signupMap);
+    } catch (err) {
+      console.error("Failed to load shifts:", err);
       setError("Could not load shifts. Please try again.");
     } finally {
       setLoading(false);
@@ -73,6 +75,24 @@ function VolunteerSignup() {
       setError("Sign-up failed. Please try again.");
     } finally {
       setSigningUpId("");
+    }
+  }
+
+  async function handleCancel(shift) {
+    if (!currentUser) return;
+    const signupId = mySignups[shift.id];
+    if (!signupId) return;
+    setCancelingId(shift.id);
+    setSuccessMsg("");
+    setError("");
+    try {
+      await cancelSignup(shift.id, signupId);
+      setSuccessMsg(`You've canceled your spot for "${shift.title}".`);
+      await loadShifts();
+    } catch {
+      setError("Cancel failed. Please try again.");
+    } finally {
+      setCancelingId("");
     }
   }
 
@@ -112,7 +132,7 @@ function VolunteerSignup() {
         <Row xs={1} md={2} lg={3} className="g-3">
           {shifts.map((shift) => {
             const spotsLeft = (shift.capacity ?? 0) - (shift.signedUpCount ?? 0);
-            const alreadySignedUp = mySignupIds.includes(shift.id);
+            const alreadySignedUp = Boolean(mySignups[shift.id]);
             const full = spotsLeft <= 0;
             return (
               <Col key={shift.id}>
@@ -134,19 +154,27 @@ function VolunteerSignup() {
                     <div className="mt-2">Spots left: {Math.max(spotsLeft, 0)}</div>
                   </Card.Body>
                   <Card.Footer>
-                    <Button
-                      variant={alreadySignedUp ? "outline-secondary" : "success"}
-                      disabled={alreadySignedUp || full || signingUpId === shift.id}
-                      onClick={() => handleSignUp(shift)}
-                    >
-                      {alreadySignedUp
-                        ? "Signed up"
-                        : full
-                        ? "Full"
-                        : signingUpId === shift.id
-                        ? "Signing up..."
-                        : "Sign up"}
-                    </Button>
+                    {alreadySignedUp ? (
+                      <Button
+                        variant="outline-danger"
+                        disabled={cancelingId === shift.id}
+                        onClick={() => handleCancel(shift)}
+                      >
+                        {cancelingId === shift.id ? "Canceling..." : "Cancel sign-up"}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="success"
+                        disabled={full || signingUpId === shift.id}
+                        onClick={() => handleSignUp(shift)}
+                      >
+                        {full
+                          ? "Full"
+                          : signingUpId === shift.id
+                          ? "Signing up..."
+                          : "Sign up"}
+                      </Button>
+                    )}
                   </Card.Footer>
                 </Card>
               </Col>
