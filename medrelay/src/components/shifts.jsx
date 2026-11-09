@@ -1,14 +1,11 @@
 import {
-    addDoc,
     collection,
-    deleteDoc,
     doc,
     getDocs,
-    increment,
     orderBy,
     query,
     serverTimestamp,
-    updateDoc,
+    runTransaction,
     where
 } from "firebase/firestore";
 import { db } from "../firebase/firebase";
@@ -28,22 +25,38 @@ async function getOpenShifts(type) {
     : query(base, where("status", "==", "open"), orderBy("startTime", "asc"));
 
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
 }
 
-// Sign a volunteer up for a shift: create a signup doc and bump the count.
+// Stable IDs prevent concurrent requests from creating duplicate signups.
 async function signUpForShift(shift, user) {
-  await addDoc(collection(db, "signups"), {
-    shiftId: shift.id,
-    shiftTitle: shift.title,
-    volunteerId: user.uid,
-    volunteerName: user.displayName || user.email || "Volunteer",
-    status: "scheduled",
-    signedUpAt: serverTimestamp(),
-  });
+  const shiftRef = doc(db, "shifts", shift.id);
+  const signupRef = doc(db, "signups", `${encodeURIComponent(shift.id)}:${encodeURIComponent(user.uid)}`);
+  // Preserve compatibility with existing signups that used random document IDs.
+  const existing = await getMySignups(user.uid);
+  if (existing[shift.id]) return;
 
-  await updateDoc(doc(db, "shifts", shift.id), {
-    signedUpCount: increment(1),
+  await runTransaction(db, async (transaction) => {
+    const shiftSnapshot = await transaction.get(shiftRef);
+    const signupSnapshot = await transaction.get(signupRef);
+    if (signupSnapshot.exists()) return;
+    if (!shiftSnapshot.exists() || shiftSnapshot.data().status !== "open") {
+      throw new Error("This shift is no longer open for sign-up.");
+    }
+    const data = shiftSnapshot.data();
+    const count = data.signedUpCount ?? 0;
+    if (!Number.isInteger(count) || count < 0 || !Number.isInteger(data.capacity) || count >= data.capacity) {
+      throw new Error("This shift has no available spots.");
+    }
+    transaction.set(signupRef, {
+      shiftId: shift.id,
+      shiftTitle: data.title,
+      volunteerId: user.uid,
+      volunteerName: user.displayName || user.email || "Volunteer",
+      status: "scheduled",
+      signedUpAt: serverTimestamp(),
+    });
+    transaction.update(shiftRef, { signedUpCount: count + 1 });
   });
 }
 
@@ -62,11 +75,26 @@ async function getMySignups(volunteerId) {
   return map;
 }
 
-// Cancel a signup: delete the signup doc and free up the spot.
-async function cancelSignup(shiftId, signupId) {
-  await deleteDoc(doc(db, "signups", signupId));
-  await updateDoc(doc(db, "shifts", shiftId), {
-    signedUpCount: increment(-1),
+// Delete the signup and restore its spot together, at most once.
+async function cancelSignup(shiftId, signupId, volunteerId) {
+  const signupRef = doc(db, "signups", signupId);
+  const shiftRef = doc(db, "shifts", shiftId);
+  await runTransaction(db, async (transaction) => {
+    const signupSnapshot = await transaction.get(signupRef);
+    if (!signupSnapshot.exists()) return;
+    const signup = signupSnapshot.data();
+    if (signup.shiftId !== shiftId || signup.volunteerId !== volunteerId) {
+      throw new Error("This signup does not belong to you or this shift.");
+    }
+    const shiftSnapshot = await transaction.get(shiftRef);
+    if (shiftSnapshot.exists()) {
+      const count = shiftSnapshot.data().signedUpCount ?? 0;
+      if (!Number.isInteger(count) || count < 0) {
+        throw new Error("This shift's availability needs to be corrected before cancellation.");
+      }
+      transaction.update(shiftRef, { signedUpCount: Math.max(0, count - 1) });
+    }
+    transaction.delete(signupRef);
   });
 }
 
