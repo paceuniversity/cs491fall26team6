@@ -61,6 +61,7 @@ function App() {
             <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
             <Nav.Link as={Link} to="/volunteer">Volunteer</Nav.Link>
             <Nav.Link as={Link} to="/inventory">Donate</Nav.Link>
+            <Nav.Link as={Link} to="/profile">Profile</Nav.Link>
             <Button onClick={handleSignOut} disabled={isSigningOut}>
               {isSigningOut ? "Signing out..." : "Sign out"}
             </Button>
