@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Container, Dropdown, Row, Spinner } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/authContext/useAuth";
-import { getOpenShifts, signUpForShift } from "./shifts";
+import { cancelSignup, getMySignups, getOpenShifts, signUpForShift } from "./shifts";
 
 const CATEGORIES = [
   "Transportation",
