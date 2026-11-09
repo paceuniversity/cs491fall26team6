@@ -11,6 +11,7 @@ import logo from "./assets/MedRelay.png";
 import Home from "./components/Home";
 import Inventory from "./components/inventory";
 import NGO from "./components/ngo";
+import Profile from "./components/profile";
 import Volunteer from "./components/Volunteer";
 import VolunteerSignup from "./components/VolunteerSignup";
 
@@ -75,6 +76,7 @@ function App() {
             <Route path="/volunteer/signup" element={<VolunteerSignup />} />
             <Route path="/ngo" element={<NGO />} />
             <Route path="/inventory" element={<Inventory />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/login" element={<Navigate to="/" replace />} />
             <Route path="/signup" element={<Navigate to="/" replace />} />
           </Routes>
