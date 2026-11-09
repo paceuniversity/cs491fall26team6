@@ -1,4 +1,4 @@
-kimport { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
 // Profiles live in the "users" collection, one document per account, keyed by the Firebase Auth user ID.
