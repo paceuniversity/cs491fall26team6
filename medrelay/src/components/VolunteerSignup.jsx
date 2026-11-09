@@ -6,106 +6,105 @@ import { cancelSignup, getMySignups, getOpenShifts, signUpForShift } from "./shi
 import "./VolunteerSignup.css";
 
 const CATEGORIES = [
-  "Transportation",
-  "Delivery",
-  "Event Assisting",
-  "Community Public Service",
-  "Medical Support",
-  "Administrative",
-  "Warehouse / Inventory",
+        "Transportation",
+        "Delivery",
+        "Event Assisting",
+        "Community Public Service",
+        "Medical Support",
+        "Administrative",
+        "Warehouse / Inventory",
 ];
 
 // Format a Firestore Timestamp in a specific timezone.
 function formatInZone(timestamp, timeZone) {
-  if (!timestamp?.toDate) return "TBD";
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone,
-  }).format(timestamp.toDate());
+    if (!timestamp?.toDate) return "TBD";
+    return new Intl.DateTimeFormat("en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone,
+    }).format(timestamp.toDate());
 }
 
 // The volunteer's own local timezone, e.g. "America/Chicago".
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 function VolunteerSignup() {
-  const { currentUser } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeType = searchParams.get("type") || "";
+    const { currentUser } = useAuth();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const activeType = searchParams.get("type") || "";
+    const [shifts, setShifts] = useState([]);
+    const [mySignups, setMySignups] = useState({});
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [signingUpId, setSigningUpId] = useState("");
+    const [cancelingId, setCancelingId] = useState("");
+    const [successMsg, setSuccessMsg] = useState("");
 
-  const [shifts, setShifts] = useState([]);
-  const [mySignups, setMySignups] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [signingUpId, setSigningUpId] = useState("");
-  const [cancelingId, setCancelingId] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
+    const loadShifts = useCallback(async () => {
+        setLoading(true);
+        setError("");
+        try {
+        const [openShifts, signupMap] = await Promise.all([
+            getOpenShifts(activeType || undefined),
+            currentUser ? getMySignups(currentUser.uid) : Promise.resolve({}),
+        ]);
+        setShifts(openShifts);
+        setMySignups(signupMap);
+        } catch (err) {
+        console.error("Failed to load shifts:", err);
+        setError("Could not load shifts. Please try again.");
+        } finally {
+        setLoading(false);
+        }
+    }, [activeType, currentUser]);
 
-  const loadShifts = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [openShifts, signupMap] = await Promise.all([
-        getOpenShifts(activeType || undefined),
-        currentUser ? getMySignups(currentUser.uid) : Promise.resolve({}),
-      ]);
-      setShifts(openShifts);
-      setMySignups(signupMap);
-    } catch (err) {
-      console.error("Failed to load shifts:", err);
-      setError("Could not load shifts. Please try again.");
-    } finally {
-      setLoading(false);
+    useEffect(() => {
+        loadShifts();
+    }, [loadShifts]);
+
+    async function handleSignUp(shift) {
+        if (!currentUser) return;
+        setSigningUpId(shift.id);
+        setSuccessMsg("");
+        setError("");
+        try {
+        await signUpForShift(shift, currentUser);
+        setSuccessMsg(`You're signed up for "${shift.title}".`);
+        await loadShifts();
+        } catch {
+        setError("Sign-up failed. Please try again.");
+        } finally {
+        setSigningUpId("");
+        }
     }
-  }, [activeType, currentUser]);
 
-  useEffect(() => {
-    loadShifts();
-  }, [loadShifts]);
-
-  async function handleSignUp(shift) {
-    if (!currentUser) return;
-    setSigningUpId(shift.id);
-    setSuccessMsg("");
-    setError("");
-    try {
-      await signUpForShift(shift, currentUser);
-      setSuccessMsg(`You're signed up for "${shift.title}".`);
-      await loadShifts();
-    } catch {
-      setError("Sign-up failed. Please try again.");
-    } finally {
-      setSigningUpId("");
-    }
-  }
-
-  async function handleCancel(shift) {
-    if (!currentUser) return;
-    const signupId = mySignups[shift.id];
+    async function handleCancel(shift) {
+        if (!currentUser) return;
+        const signupId = mySignups[shift.id];
     if (!signupId) return;
     setCancelingId(shift.id);
     setSuccessMsg("");
     setError("");
-    try {
-      await cancelSignup(shift.id, signupId);
-      setSuccessMsg(`You've canceled your spot for "${shift.title}".`);
-      await loadShifts();
-    } catch {
-      setError("Cancel failed. Please try again.");
-    } finally {
-      setCancelingId("");
+        try {
+        await cancelSignup(shift.id, signupId);
+        setSuccessMsg(`You've canceled your spot for "${shift.title}".`);
+        await loadShifts();
+        } catch {
+        setError("Cancel failed. Please try again.");
+        } finally {
+        setCancelingId("");
+        }
     }
-  }
 
-  function selectCategory(type) {
-    if (type) {
-      setSearchParams({ type });
-    } else {
-      setSearchParams({});
+    function selectCategory(type) {
+        if (type) {
+        setSearchParams({ type });
+        } else {
+        setSearchParams({});
+        }
     }
-  }
 
-  return (
+    return (
     <Container className="volunteer-signup">
       <header className="volunteer-signup-header">
       <p className="volunteer-signup-eyebrow">Make a difference</p>
