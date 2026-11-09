@@ -78,6 +78,7 @@ function App() {
             <Route path="/ngo" element={<NGO />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/:uid" element={<Profile />} />
             <Route path="/login" element={<Navigate to="/" replace />} />
             <Route path="/signup" element={<Navigate to="/" replace />} />
           </Routes>
