@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Container, Dropdown, Row, Spinner } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/authContext/useAuth";
@@ -6,106 +6,114 @@ import { cancelSignup, getMySignups, getOpenShifts, signUpForShift } from "./shi
 import "./VolunteerSignup.css";
 
 const CATEGORIES = [
-  "Transportation",
-  "Delivery",
-  "Event Assisting",
-  "Community Public Service",
-  "Medical Support",
-  "Administrative",
-  "Warehouse / Inventory",
+        "Transportation",
+        "Delivery",
+        "Event Assisting",
+        "Community Public Service",
+        "Medical Support",
+        "Administrative",
+        "Warehouse / Inventory",
 ];
 
 // Format a Firestore Timestamp in a specific timezone.
 function formatInZone(timestamp, timeZone) {
-  if (!timestamp?.toDate) return "TBD";
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone,
-  }).format(timestamp.toDate());
+    if (!timestamp?.toDate) return "TBD";
+    return new Intl.DateTimeFormat("en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone,
+    }).format(timestamp.toDate());
 }
 
 // The volunteer's own local timezone, e.g. "America/Chicago".
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 function VolunteerSignup() {
-  const { currentUser } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeType = searchParams.get("type") || "";
+    const { currentUser } = useAuth();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const activeType = searchParams.get("type") || "";
+    const [shifts, setShifts] = useState([]);
+    const [mySignups, setMySignups] = useState({});
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [signingUpId, setSigningUpId] = useState("");
+    const [cancelingId, setCancelingId] = useState("");
+    const [successMsg, setSuccessMsg] = useState("");
 
-  const [shifts, setShifts] = useState([]);
-  const [mySignups, setMySignups] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [signingUpId, setSigningUpId] = useState("");
-  const [cancelingId, setCancelingId] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
+    const [refreshKey, setRefreshKey] = useState(0);
+    const mutationPending = useRef(false);
 
-  const loadShifts = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [openShifts, signupMap] = await Promise.all([
-        getOpenShifts(activeType || undefined),
-        currentUser ? getMySignups(currentUser.uid) : Promise.resolve({}),
-      ]);
-      setShifts(openShifts);
-      setMySignups(signupMap);
-    } catch (err) {
-      console.error("Failed to load shifts:", err);
-      setError("Could not load shifts. Please try again.");
-    } finally {
-      setLoading(false);
+    useEffect(() => {
+        let active = true;
+        async function loadShifts() {
+            setLoading(true);
+            setError("");
+            try {
+                const [openShifts, signupMap] = await Promise.all([
+                    getOpenShifts(activeType || undefined),
+                    currentUser ? getMySignups(currentUser.uid) : Promise.resolve({}),
+                ]);
+                if (!active) return;
+                setShifts(openShifts);
+                setMySignups(signupMap);
+            } catch (err) {
+                console.error("Failed to load shifts:", err);
+                if (active) setError("Could not load shifts. Please try again.");
+            } finally {
+                if (active) setLoading(false);
+            }
+        }
+        loadShifts();
+        return () => { active = false; };
+    }, [activeType, currentUser, refreshKey]);
+
+    async function handleSignUp(shift) {
+        if (!currentUser || mutationPending.current) return;
+        mutationPending.current = true;
+        setSigningUpId(shift.id);
+        setSuccessMsg("");
+        setError("");
+        try {
+        await signUpForShift(shift, currentUser);
+        setSuccessMsg(`You're signed up for "${shift.title}".`);
+        setRefreshKey((key) => key + 1);
+        } catch (err) {
+        setError(err.code ? "Sign-up failed. Please try again." : err.message);
+        } finally {
+        mutationPending.current = false;
+        setSigningUpId("");
+        }
     }
-  }, [activeType, currentUser]);
 
-  useEffect(() => {
-    loadShifts();
-  }, [loadShifts]);
-
-  async function handleSignUp(shift) {
-    if (!currentUser) return;
-    setSigningUpId(shift.id);
-    setSuccessMsg("");
-    setError("");
-    try {
-      await signUpForShift(shift, currentUser);
-      setSuccessMsg(`You're signed up for "${shift.title}".`);
-      await loadShifts();
-    } catch {
-      setError("Sign-up failed. Please try again.");
-    } finally {
-      setSigningUpId("");
-    }
-  }
-
-  async function handleCancel(shift) {
-    if (!currentUser) return;
-    const signupId = mySignups[shift.id];
+    async function handleCancel(shift) {
+        if (!currentUser || mutationPending.current) return;
+        const signupId = mySignups[shift.id];
     if (!signupId) return;
+    mutationPending.current = true;
     setCancelingId(shift.id);
     setSuccessMsg("");
     setError("");
-    try {
-      await cancelSignup(shift.id, signupId);
-      setSuccessMsg(`You've canceled your spot for "${shift.title}".`);
-      await loadShifts();
-    } catch {
-      setError("Cancel failed. Please try again.");
-    } finally {
-      setCancelingId("");
+        try {
+        await cancelSignup(shift.id, signupId, currentUser.uid);
+        setSuccessMsg(`You've canceled your spot for "${shift.title}".`);
+        setRefreshKey((key) => key + 1);
+        } catch (err) {
+        setError(err.code ? "Cancel failed. Please try again." : err.message);
+        } finally {
+        mutationPending.current = false;
+        setCancelingId("");
+        }
     }
-  }
 
-  function selectCategory(type) {
-    if (type) {
-      setSearchParams({ type });
-    } else {
-      setSearchParams({});
+    function selectCategory(type) {
+        if (type) {
+        setSearchParams({ type });
+        } else {
+        setSearchParams({});
+        }
     }
-  }
 
-  return (
+    return (
     <Container className="volunteer-signup">
       <header className="volunteer-signup-header">
       <p className="volunteer-signup-eyebrow">Make a difference</p>
@@ -136,6 +144,8 @@ function VolunteerSignup() {
           <Spinner animation="border" aria-hidden="true" />
           <p>Loading volunteer shifts...</p>
         </div>
+      ) : error ? (
+        <Button variant="outline-primary" onClick={() => setRefreshKey((key) => key + 1)}>Reload shifts</Button>
       ) : shifts.length === 0 ? (
         <div className="volunteer-signup-state">
           <h2>No open shifts right now</h2>
@@ -155,7 +165,7 @@ function VolunteerSignup() {
                     <Card.Title>{shift.title}</Card.Title>
                     <Card.Subtitle className="mb-2 text-muted">{shift.location}</Card.Subtitle>
                     <div className="shift-time">
-                      <strong>Shift time (EST):</strong>{" "}
+                      <strong>Shift time ({shift.timezone || "America/New_York"}):</strong>{" "}
                       {formatInZone(shift.startTime, shift.timezone || "America/New_York")} &ndash;{" "}
                       {formatInZone(shift.endTime, shift.timezone || "America/New_York")}
                     </div>
@@ -172,7 +182,7 @@ function VolunteerSignup() {
                     {alreadySignedUp ? (
                       <Button
                         variant="outline-danger"
-                        disabled={cancelingId === shift.id}
+                        disabled={Boolean(signingUpId || cancelingId)}
                         onClick={() => handleCancel(shift)}
                       >
                         {cancelingId === shift.id ? "Canceling..." : "Cancel sign-up"}
@@ -180,7 +190,7 @@ function VolunteerSignup() {
                     ) : (
                       <Button
                         variant="success"
-                        disabled={full || signingUpId === shift.id}
+                        disabled={full || Boolean(signingUpId || cancelingId)}
                         onClick={() => handleSignUp(shift)}
                       >
                         {full

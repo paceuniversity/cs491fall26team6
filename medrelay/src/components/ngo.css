@@ -30,3 +30,53 @@
 .ngo_container .form-control {
     padding: 12px 16px;
 }
+
+.ngo_filters {
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px solid #d6e5ef;
+    border-radius: 12px;
+    background: #fff;
+    color: #263e4d;
+}
+
+.ngo_filters .form-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.ngo_filters .form-select {
+    min-height: 48px;
+}
+
+.ngo_filter_actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0 12px;
+}
+
+.ngo_filter_hint {
+    color: #526674;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.ngo_container .input_results {
+    margin-top: 24px;
+    color: #263e4d;
+}
+
+.ngo_result_count {
+    margin-bottom: 12px;
+    font-weight: 600;
+}
+
+.ngo_container .supply_item {
+    margin-bottom: 12px;
+    padding: 16px;
+    border: 1px solid #d6e5ef;
+    border-radius: 10px;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
