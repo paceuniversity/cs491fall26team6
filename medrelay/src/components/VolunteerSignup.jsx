@@ -1,0 +1,161 @@
+import { useCallback, useEffect, useState } from "react";
+import { Alert, Badge, Button, Card, Col, Container, Dropdown, Row, Spinner } from "react-bootstrap";
+import { useSearchParams } from "react-router-dom";
+import { useAuth } from "../contexts/authContext/useAuth";
+import { getMySignupShiftIds, getOpenShifts, signUpForShift } from "./shifts";
+
+const CATEGORIES = [
+  "Transportation",
+  "Delivery",
+  "Event Assisting",
+  "Community Public Service",
+  "Medical Support",
+  "Administrative",
+  "Warehouse / Inventory",
+];
+
+// Format a Firestore Timestamp in a specific timezone.
+function formatInZone(timestamp, timeZone) {
+  if (!timestamp?.toDate) return "TBD";
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(timestamp.toDate());
+}
+
+// The volunteer's own local timezone, e.g. "America/Chicago".
+const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+function VolunteerSignup() {
+  const { currentUser } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeType = searchParams.get("type") || "";
+
+  const [shifts, setShifts] = useState([]);
+  const [mySignupIds, setMySignupIds] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [signingUpId, setSigningUpId] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
+  const loadShifts = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [openShifts, signupIds] = await Promise.all([
+        getOpenShifts(activeType || undefined),
+        currentUser ? getMySignupShiftIds(currentUser.uid) : Promise.resolve([]),
+      ]);
+      setShifts(openShifts);
+      setMySignupIds(signupIds);
+    } catch {
+      setError("Could not load shifts. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, [activeType, currentUser]);
+
+  useEffect(() => {
+    loadShifts();
+  }, [loadShifts]);
+
+  async function handleSignUp(shift) {
+    if (!currentUser) return;
+    setSigningUpId(shift.id);
+    setSuccessMsg("");
+    setError("");
+    try {
+      await signUpForShift(shift, currentUser);
+      setSuccessMsg(`You're signed up for "${shift.title}".`);
+      await loadShifts();
+    } catch {
+      setError("Sign-up failed. Please try again.");
+    } finally {
+      setSigningUpId("");
+    }
+  }
+
+  function selectCategory(type) {
+    if (type) {
+      setSearchParams({ type });
+    } else {
+      setSearchParams({});
+    }
+  }
+
+  return (
+    <Container className="signup-container">
+      <h1>Available Volunteer Shifts</h1>
+      <p className="text-muted">Browse nearby pickup and delivery tasks and sign up for a shift.</p>
+
+      <Dropdown className="mb-3" onSelect={selectCategory}>
+        <Dropdown.Toggle variant="success" id="category-filter">
+          {activeType || "All categories"}
+        </Dropdown.Toggle>
+        <Dropdown.Menu>
+          <Dropdown.Item eventKey="">All categories</Dropdown.Item>
+          {CATEGORIES.map((c) => (
+            <Dropdown.Item key={c} eventKey={c}>{c}</Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown>
+
+      {successMsg && <Alert variant="success">{successMsg}</Alert>}
+      {error && <Alert variant="danger">{error}</Alert>}
+
+      {loading ? (
+        <Spinner animation="border" role="status" />
+      ) : shifts.length === 0 ? (
+        <p>No open shifts in this category right now.</p>
+      ) : (
+        <Row xs={1} md={2} lg={3} className="g-3">
+          {shifts.map((shift) => {
+            const spotsLeft = (shift.capacity ?? 0) - (shift.signedUpCount ?? 0);
+            const alreadySignedUp = mySignupIds.includes(shift.id);
+            const full = spotsLeft <= 0;
+            return (
+              <Col key={shift.id}>
+                <Card className="h-100 shift-card">
+                  <Card.Body>
+                    <Badge bg="secondary" className="mb-2">{shift.type}</Badge>
+                    <Card.Title>{shift.title}</Card.Title>
+                    <Card.Subtitle className="mb-2 text-muted">{shift.location}</Card.Subtitle>
+                    <div className="shift-time">
+                      <strong>Shift time (EST):</strong>{" "}
+                      {formatInZone(shift.startTime, shift.timezone || "America/New_York")} &ndash;{" "}
+                      {formatInZone(shift.endTime, shift.timezone || "America/New_York")}
+                    </div>
+                    <div className="shift-time local text-muted">
+                      <strong>Your local time:</strong>{" "}
+                      {formatInZone(shift.startTime, localZone)} &ndash;{" "}
+                      {formatInZone(shift.endTime, localZone)}
+                    </div>
+                    <div className="mt-2">Spots left: {Math.max(spotsLeft, 0)}</div>
+                  </Card.Body>
+                  <Card.Footer>
+                    <Button
+                      variant={alreadySignedUp ? "outline-secondary" : "success"}
+                      disabled={alreadySignedUp || full || signingUpId === shift.id}
+                      onClick={() => handleSignUp(shift)}
+                    >
+                      {alreadySignedUp
+                        ? "Signed up"
+                        : full
+                        ? "Full"
+                        : signingUpId === shift.id
+                        ? "Signing up..."
+                        : "Sign up"}
+                    </Button>
+                  </Card.Footer>
+                </Card>
+              </Col>
+            );
+          })}
+        </Row>
+      )}
+    </Container>
+  );
+}
+
+export default VolunteerSignup;
