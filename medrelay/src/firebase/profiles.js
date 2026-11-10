@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
 // Display names for the accountType values saved on each profile.
@@ -29,4 +29,9 @@ export const getAllUserProfiles = async () => {
     return snapshot.docs
         .map((d) => ({ ...d.data(), uid: d.id }))
         .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+}
+
+// Save changes to an existing profile. Only the fields passed in are changed.
+export const doUpdateUserProfile = (uid, changes) => {
+    return updateDoc(doc(db, "users", uid), changes);
 }

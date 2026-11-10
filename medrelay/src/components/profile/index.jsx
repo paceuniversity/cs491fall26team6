@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Card, Container } from "react-bootstrap";
+import { Button, Card, Container } from "react-bootstrap";
 import { useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext/useAuth";
 import { ACCOUNT_TYPE_LABELS, getUserProfile } from "../../firebase/profiles";
+import ProfileEditForm from "./ProfileEditForm";
 import "./profile.css";
 
 // dateJoined is a Firestore Timestamp; turn it into a readable date.
@@ -16,6 +17,7 @@ function Profile({ profileUid, isOwnProfile }) {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [editing, setEditing] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -39,6 +41,12 @@ function Profile({ profileUid, isOwnProfile }) {
         };
     }, [profileUid]);
 
+    // Runs after the edit form saves: show the new values and close the form.
+    function handleSaved(changes) {
+        setProfile({ ...profile, ...changes });
+        setEditing(false);
+    }
+
     return (
         <Container className="profile_container">
             <Card className="profile_card">
@@ -54,7 +62,7 @@ function Profile({ profileUid, isOwnProfile }) {
                                 : "This user does not have a profile."}
                         </p>
                     )}
-                    {!loading && !error && profile && (
+                    {!loading && !error && profile && !editing && (
                         <dl className="profile_details text-start">
                             <dt>Name</dt>
                             <dd>{profile.name || "Not provided"}</dd>
@@ -71,6 +79,20 @@ function Profile({ profileUid, isOwnProfile }) {
                             <dt>Date joined</dt>
                             <dd>{formatDateJoined(profile.dateJoined)}</dd>
                         </dl>
+                    )}
+                    {!loading && !error && profile && !editing && isOwnProfile && (
+                        <div className="text-start mt-3">
+                            <Button variant="outline-primary" onClick={() => setEditing(true)}>
+                                Edit profile
+                            </Button>
+                        </div>
+                    )}
+                    {!loading && !error && profile && editing && isOwnProfile && (
+                        <ProfileEditForm
+                            profile={profile}
+                            onSaved={handleSaved}
+                            onCancel={() => setEditing(false)}
+                        />
                     )}
                 </Card.Body>
             </Card>
