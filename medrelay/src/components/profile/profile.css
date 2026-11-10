@@ -1,0 +1,31 @@
+.profile_container {
+    display: flex;
+    justify-content: center;
+    padding-top: 48px;
+    padding-bottom: 48px;
+}
+
+.profile_card {
+    width: 100%;
+    max-width: 480px;
+    box-shadow: var(--shadow);
+}
+
+.profile_title {
+    margin: 8px 0 24px;
+    font-size: 32px;
+    letter-spacing: normal;
+    color: #21618c;
+}
+
+.profile_details {
+    margin: 0;
+}
+
+.profile_details dd {
+    margin-bottom: 16px;
+}
+
+.profile_details dd:last-child {
+    margin-bottom: 0;
+}
