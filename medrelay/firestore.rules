@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// MedRelay Firestore security rules.
+//
+// This file is the team copy of the rules. Editing it does NOT change anything
+// by itself. To make a change live, paste the whole file into the Firebase
+// console (Firestore Database > Rules) and click Publish.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // User profiles: one document per account. The document ID is the
+    // Firebase Auth user ID of the account that owns it.
+    match /users/{userId} {
+      // Any signed-in user can view any profile.
+      allow read: if request.auth != null;
+
+      // Only the owner can create or edit their own profile.
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+
+      // There is no "allow delete", so profiles cannot be deleted from the app.
+    }
+
+    // Shifts: the volunteer shifts on the Volunteer page. Shift documents are
+    // added and edited by hand in the Firebase console.
+    match /shifts/{shiftId} {
+      // Any signed-in user can view shifts.
+      allow read: if request.auth != null;
+
+      // Signing up for a shift, or canceling, changes its signedUpCount.
+      // That is the only field the app may change, and the new value must be
+      // a whole number that is not negative. Keeping the number correct is
+      // left to the app's sign-up and cancel code.
+      allow update: if request.auth != null
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signedUpCount'])
+                    && request.resource.data.signedUpCount is int
+                    && request.resource.data.signedUpCount >= 0;
+
+      // There is no "allow create" or "allow delete", so the app cannot add
+      // or remove shifts.
+    }
+
+    // Signups: one document for each shift a volunteer has signed up for.
+    // Its volunteerId field is the user ID of the volunteer it belongs to.
+    match /signups/{signupId} {
+      // A volunteer can open only their own signups. "resource == null" means
+      // the signup does not exist yet: the Sign up button looks for one right
+      // before it creates it, so that look-up has to be allowed too.
+      allow get: if request.auth != null
+                 && (resource == null || resource.data.volunteerId == request.auth.uid);
+
+      // A volunteer can list only their own signups (My volunteer records).
+      allow list: if request.auth != null
+                  && resource.data.volunteerId == request.auth.uid;
+
+      // A volunteer can create a signup only under their own user ID.
+      allow create: if request.auth != null
+                    && request.resource.data.volunteerId == request.auth.uid;
+
+      // A volunteer can edit their own signup (Mark complete), but cannot
+      // hand it over to another user.
+      allow update: if request.auth != null
+                    && resource.data.volunteerId == request.auth.uid
+                    && request.resource.data.volunteerId == request.auth.uid;
+
+      // A volunteer can delete their own signup (Cancel sign-up).
+      allow delete: if request.auth != null
+                    && resource.data.volunteerId == request.auth.uid;
+    }
+
+    // Supplies: the medical supplies on the NGO page. Supply documents are
+    // added and edited by hand in the Firebase console.
+    match /supplies/{supplyId} {
+      // Any signed-in user can view supplies.
+      allow read: if request.auth != null;
+
+      // There is no "allow write", so the app cannot change supplies.
+    }
+
+    // Any collection not listed above is closed to everyone. A feature that
+    // saves data in a new collection needs its own block here first.
+  }
+}

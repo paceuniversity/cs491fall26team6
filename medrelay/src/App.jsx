@@ -11,6 +11,7 @@ import logo from "./assets/MedRelay.png";
 import Home from "./components/Home";
 import Inventory from "./components/inventory";
 import NGO from "./components/ngo";
+import People from "./components/people";
 import Profile from "./components/profile";
 import Volunteer from "./components/Volunteer";
 import VolunteerSignup from "./components/VolunteerSignup";
@@ -61,6 +62,8 @@ function App() {
             <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
             <Nav.Link as={Link} to="/volunteer">Volunteer</Nav.Link>
             <Nav.Link as={Link} to="/inventory">Donate</Nav.Link>
+            <Nav.Link as={Link} to="/people">People</Nav.Link>
+            <Nav.Link as={Link} to="/profile">Profile</Nav.Link>
             <Button onClick={handleSignOut} disabled={isSigningOut}>
               {isSigningOut ? "Signing out..." : "Sign out"}
             </Button>
@@ -76,7 +79,9 @@ function App() {
             <Route path="/volunteer/signup" element={<VolunteerSignup />} />
             <Route path="/ngo" element={<NGO />} />
             <Route path="/inventory" element={<Inventory />} />
+            <Route path="/people" element={<People />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/:uid" element={<Profile />} />
             <Route path="/login" element={<Navigate to="/" replace />} />
             <Route path="/signup" element={<Navigate to="/" replace />} />
           </Routes>
