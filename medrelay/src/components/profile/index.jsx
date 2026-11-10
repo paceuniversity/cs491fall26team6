@@ -12,8 +12,9 @@ function formatDateJoined(dateJoined) {
     return dateJoined.toDate().toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
-// Shows one person's profile. isOwnProfile is true when it belongs to the signed-in user.
-function Profile({ profileUid, isOwnProfile }) {
+// Shows one person's profile. isOwnProfile is true when it belongs to the signed-in user,
+// and ownEmail is that user's email, saved when they create a profile for the first time.
+function Profile({ profileUid, isOwnProfile, ownEmail }) {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -41,10 +42,21 @@ function Profile({ profileUid, isOwnProfile }) {
         };
     }, [profileUid]);
 
-    // Runs after the edit form saves: show the new values and close the form.
-    function handleSaved(changes) {
-        setProfile({ ...profile, ...changes });
+    // Runs after the form saves: close the form and show the new values.
+    async function handleSaved(changes) {
         setEditing(false);
+        if (profile) {
+            setProfile({ ...profile, ...changes });
+            return;
+        }
+        // A profile that was just created: show it right away, then read it back so the join date appears.
+        setProfile({ uid: profileUid, email: ownEmail, ...changes });
+        try {
+            const saved = await getUserProfile(profileUid);
+            if (saved) setProfile(saved);
+        } catch (err) {
+            console.error("Error reloading profile:", err);
+        }
     }
 
     return (
@@ -55,7 +67,7 @@ function Profile({ profileUid, isOwnProfile }) {
 
                     {loading && <p role="status">Loading profile...</p>}
                     {error && <p role="alert" className="text-danger">{error}</p>}
-                    {!loading && !error && !profile && (
+                    {!loading && !error && !profile && !editing && (
                         <p>
                             {isOwnProfile
                                 ? "No profile has been saved for this account yet."
@@ -80,16 +92,18 @@ function Profile({ profileUid, isOwnProfile }) {
                             <dd>{formatDateJoined(profile.dateJoined)}</dd>
                         </dl>
                     )}
-                    {!loading && !error && profile && !editing && isOwnProfile && (
-                        <div className="text-start mt-3">
+                    {!loading && !error && !editing && isOwnProfile && (
+                        <div className={profile ? "text-start mt-3" : "mt-3"}>
                             <Button variant="outline-primary" onClick={() => setEditing(true)}>
-                                Edit profile
+                                {profile ? "Edit profile" : "Create profile"}
                             </Button>
                         </div>
                     )}
-                    {!loading && !error && profile && editing && isOwnProfile && (
+                    {!loading && !error && editing && isOwnProfile && (
                         <ProfileEditForm
-                            profile={profile}
+                            profile={profile || { uid: profileUid }}
+                            isNew={!profile}
+                            email={ownEmail}
                             onSaved={handleSaved}
                             onCancel={() => setEditing(false)}
                         />
@@ -112,6 +126,7 @@ function ProfilePage() {
             key={profileUid}
             profileUid={profileUid}
             isOwnProfile={profileUid === currentUser.uid}
+            ownEmail={currentUser.email}
         />
     );
 }

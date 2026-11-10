@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Button, Form } from "react-bootstrap";
-import { ACCOUNT_TYPE_LABELS, doUpdateUserProfile } from "../../firebase/profiles";
+import { ACCOUNT_TYPE_LABELS, doCreateUserProfile, doUpdateUserProfile } from "../../firebase/profiles";
 
-// The form a user fills in to change their own profile.
+// The form a user fills in to change their own profile. When isNew is true the account never had
+// a profile, so the form creates one and saves email with it.
 // onSaved receives the new values after a successful save; onCancel closes the form without saving.
-function ProfileEditForm({ profile, onSaved, onCancel }) {
+function ProfileEditForm({ profile, isNew = false, email = "", onSaved, onCancel }) {
     const [name, setName] = useState(profile.name || "");
     const [organization, setOrganization] = useState(profile.organization || "");
     const [accountType, setAccountType] = useState(profile.accountType || "");
@@ -30,7 +31,11 @@ function ProfileEditForm({ profile, onSaved, onCancel }) {
         setIsSaving(true);
         setError("");
         try {
-            await doUpdateUserProfile(profile.uid, changes);
+            if (isNew) {
+                await doCreateUserProfile(profile.uid, { ...changes, email });
+            } else {
+                await doUpdateUserProfile(profile.uid, changes);
+            }
             onSaved(changes);
         } catch (err) {
             console.error("Error saving profile:", err);
@@ -82,7 +87,7 @@ function ProfileEditForm({ profile, onSaved, onCancel }) {
 
             <div className="d-flex gap-2">
                 <Button type="submit" disabled={isSaving}>
-                    {isSaving ? "Saving..." : "Save changes"}
+                    {isSaving ? "Saving..." : isNew ? "Create profile" : "Save changes"}
                 </Button>
                 <Button type="button" variant="outline-secondary" onClick={onCancel} disabled={isSaving}>
                     Cancel

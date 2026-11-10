@@ -29,7 +29,8 @@ service cloud.firestore {
 
       // Signing up for a shift, or canceling, changes its signedUpCount.
       // That is the only field the app may change, and the new value must be
-      // a whole number that is not negative.
+      // a whole number that is not negative. Keeping the number correct is
+      // left to the app's sign-up and cancel code.
       allow update: if request.auth != null
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signedUpCount'])
                     && request.resource.data.signedUpCount is int
@@ -42,11 +43,15 @@ service cloud.firestore {
     // Signups: one document for each shift a volunteer has signed up for.
     // Its volunteerId field is the user ID of the volunteer it belongs to.
     match /signups/{signupId} {
-      // A volunteer can read only their own signups. "resource == null" means
+      // A volunteer can open only their own signups. "resource == null" means
       // the signup does not exist yet: the Sign up button looks for one right
       // before it creates it, so that look-up has to be allowed too.
-      allow read: if request.auth != null
-                  && (resource == null || resource.data.volunteerId == request.auth.uid);
+      allow get: if request.auth != null
+                 && (resource == null || resource.data.volunteerId == request.auth.uid);
+
+      // A volunteer can list only their own signups (My volunteer records).
+      allow list: if request.auth != null
+                  && resource.data.volunteerId == request.auth.uid;
 
       // A volunteer can create a signup only under their own user ID.
       allow create: if request.auth != null
