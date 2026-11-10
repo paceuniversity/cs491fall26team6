@@ -2,15 +2,8 @@ import { useEffect, useState } from "react";
 import { Card, Container } from "react-bootstrap";
 import { useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext/useAuth";
-import { getUserProfile } from "../../firebase/profiles";
+import { ACCOUNT_TYPE_LABELS, getUserProfile } from "../../firebase/profiles";
 import "./profile.css";
-
-const ACCOUNT_TYPE_LABELS = {
-    hospital: "Hospital",
-    ngo: "NGO",
-    donor: "Donor",
-    volunteer: "Volunteer",
-};
 
 // dateJoined is a Firestore Timestamp; turn it into a readable date.
 function formatDateJoined(dateJoined) {
