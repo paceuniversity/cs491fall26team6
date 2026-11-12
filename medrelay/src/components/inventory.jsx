@@ -16,56 +16,9 @@ import {
     useTable,
 } from '@tanstack/react-table';
 import './inventory.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getAllSupplies } from '../firebase/supplies';
 import { Badge, Card, Col, Container, Form, Pagination, Row, Table } from 'react-bootstrap';
-
-const sampleInventory = [
-    {
-        id: 'item-001',
-        itemName: 'Nitrile Gloves (Box of 100)',
-        category: 'PPE',
-        lotNumber: 'GLV-24817',
-        quantity: 240,
-        minQuantity: 50,
-        expirationDate: '2028-03-15',
-    },
-    {
-        id: 'item-002',
-        itemName: 'Sterile Gauze Pads 4x4',
-        category: 'Wound Care',
-        lotNumber: 'GZE-10392',
-        quantity: 35,
-        minQuantity: 100,
-        expirationDate: '2027-08-01',
-    },
-    {
-        id: 'item-003',
-        itemName: 'Oral Rehydration Salts',
-        category: 'Medication',
-        lotNumber: 'ORS-55120',
-        quantity: 500,
-        minQuantity: 200,
-        expirationDate: '2026-11-20',
-    },
-    {
-        id: 'item-004',
-        itemName: 'Disposable Syringes 5mL',
-        category: 'Injection Supplies',
-        lotNumber: 'SYR-77064',
-        quantity: 0,
-        minQuantity: 150,
-        expirationDate: '2029-01-10',
-    },
-    {
-        id: 'item-005',
-        itemName: 'Amoxicillin 500mg (Bottle)',
-        category: 'Medication',
-        lotNumber: 'AMX-31845',
-        quantity: 80,
-        minQuantity: 40,
-        expirationDate: '2026-09-30',
-    },
-];
 
 const features = tableFeatures({
     columnFilteringFeature,
@@ -82,26 +35,31 @@ const features = tableFeatures({
 const helper = createColumnHelper();
 
 const columns = helper.columns([
-    helper.accessor('itemName', {
+    helper.accessor('name', {
         header: 'Item',
         sortFn: 'text',
     }),
-    helper.accessor('category', {
-        header: 'Category',
+    helper.accessor('type', {
+        header: 'type',
         sortFn: 'text',
         filterFn: 'equalsString',
     }),
-    helper.accessor('lotNumber', {
-        header: 'Lot Number',
-        sortFn: 'alphanumeric',
+    helper.accessor('location', {
+        header: 'Location',
+        enableSorting: false,
+        enableGlobalFilter: false,
+        cell: ({ getValue }) => {
+            const loc = getValue();
+            return loc ? `${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}` : '—';
+        },
     }),
-    helper.accessor('quantity', {
-        header: 'Quantity',
+    helper.accessor('count', {
+        header: 'Count',
         sortFn: 'basic',
         enableGlobalFilter: false,
         meta: { className: 'text-end' },
     }),
-    helper.accessor('minQuantity', {
+    helper.accessor('minCount', {
         header: 'Minimum',
         sortFn: 'basic',
         enableGlobalFilter: false,
@@ -111,7 +69,10 @@ const columns = helper.columns([
         header: 'Expires',
         sortFn: 'basic',
         enableGlobalFilter: false,
-        cell: ({ getValue }) => parseDate(getValue()).toLocaleDateString(),
+        cell: ({ getValue }) => {
+            const date = getValue();
+            return date ? parseDate(date).toLocaleDateString() : '—';
+        },
     }),
     helper.accessor(getStatus, {
         id: 'status',
@@ -149,9 +110,9 @@ function getStatus(item) {
     const daysLeft = (parseDate(item.expirationDate) - today) / MS_PER_DAY;
 
     if (daysLeft < 0) return 'Expired';
-    if (item.quantity === 0) return 'Out of Stock';
+    if (item.count === 0) return 'Out of Stock';
     if (daysLeft <= EXPIRING_SOON_DAYS) return 'Expiring Soon';
-    if (item.quantity < item.minQuantity) return 'Low Stock';
+    if (item.count < item.minCount) return 'Low Stock';
     return 'In Stock';
 }
 
@@ -171,7 +132,29 @@ function parseDate(dateString) {
 }
 
 export default function Inventory() {
-    const [inventory] = useState(sampleInventory);
+    const [inventory, setInventory] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        let active = true;
+
+        getAllSupplies()
+            .then((supplies) => {
+                if (active) setInventory(supplies);
+            })
+            .catch((err) => {
+                console.error('Error fetching supplies:', err);
+                if (active) setError('Unable to load inventory.');
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const table = useTable({ features, columns, data: inventory, initialState, getRowId });
 
@@ -192,8 +175,8 @@ export default function Inventory() {
         { title: 'Expired', count: statusCounts['Expired'] ?? 0, color: 'danger' },
     ];
 
-    const categories = [...new Set(inventory.map((item) => item.category))].sort();
-    const categoryColumn = table.getColumn('category');
+    const categories = [...new Set(inventory.map((item) => item.type))].sort();
+    const typeColumn = table.getColumn('type');
     const statusColumn = table.getColumn('status');
     const rows = table.getRowModel().rows;
     const filteredCount = table.getFilteredRowModel().rows.length;
@@ -202,6 +185,8 @@ export default function Inventory() {
     return (
         <Container className="inventory_page">
             <h1 className="inventory_title">Donation Inventory</h1>
+            {loading && <p role="status" className="text-muted">Loading inventory...</p>}
+            {error && <p role="alert" className="text-danger">{error}</p>}
 
             <Row xs={2} lg={4} className="g-3 mb-4">
                 {summaryCards.map((card) => (
@@ -220,7 +205,7 @@ export default function Inventory() {
                 <Col xs={12} md={6}>
                     <Form.Control
                         type="search"
-                        placeholder="Search by item, category, or lot number..."
+                        placeholder="Search by item, type, or lot number..."
                         aria-label="Search inventory"
                         value={table.state.globalFilter ?? ''}
                         onChange={(event) => table.setGlobalFilter(event.target.value)}
@@ -228,13 +213,13 @@ export default function Inventory() {
                 </Col>
                 <Col xs={6} md={3}>
                     <Form.Select
-                        aria-label="Filter by category"
-                        value={categoryColumn.getFilterValue() ?? ''}
-                        onChange={(event) => categoryColumn.setFilterValue(event.target.value || undefined)}
+                        aria-label="Filter by type"
+                        value={typeColumn.getFilterValue() ?? ''}
+                        onChange={(event) => typeColumn.setFilterValue(event.target.value || undefined)}
                     >
                         <option value="">All categories</option>
-                        {categories.map((category) => (
-                            <option key={category} value={category}>{category}</option>
+                        {categories.map((type) => (
+                            <option key={type} value={type}>{type}</option>
                         ))}
                     </Form.Select>
                 </Col>
@@ -290,7 +275,7 @@ export default function Inventory() {
                             ))}
                         </tr>
                     ))}
-                    {rows.length === 0 && (
+                    {!loading && rows.length === 0 && (
                         <tr>
                             <td colSpan={columns.length} className="text-center text-muted py-4">
                                 No matching items found.

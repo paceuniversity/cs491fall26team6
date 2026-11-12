@@ -1,0 +1,28 @@
+.people_container {
+    max-width: 640px;
+    padding-top: 48px;
+    padding-bottom: 48px;
+}
+
+.people_title {
+    margin: 8px 0 24px;
+    font-size: 32px;
+    letter-spacing: normal;
+    color: #21618c;
+}
+
+.people_name {
+    display: block;
+    font-weight: 600;
+}
+
+.people_details {
+    display: block;
+    font-size: 14px;
+}
+
+/* Very long words wrap instead of spilling out of the row on small screens. */
+.people_name,
+.people_details {
+    overflow-wrap: anywhere;
+}
