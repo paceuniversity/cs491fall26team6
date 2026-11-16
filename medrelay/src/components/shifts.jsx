@@ -10,8 +10,6 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase/firebase";
 
-// Shifts live in the "shifts" collection; signups link a volunteer to a shift.
-
 // Fetch open shifts, optionally filtered by category type.
 async function getOpenShifts(type) {
 const base = collection(db, "shifts");
@@ -60,7 +58,6 @@ transaction.update(shiftRef, { signedUpCount: count + 1 });
 });
 }
 
-// Read records separately from open shifts so closed shifts remain accessible.
 async function getMySignupRecords(volunteerId) {
 const snapshot = await getDocs(query(
 collection(db, "signups"),
@@ -115,6 +112,6 @@ transaction.delete(signupRef);
 });
 }
 
-// Export all helpers so components can call them.
+
 export { cancelSignup, completeSignup, getMySignupRecords, getMySignups, getOpenShifts, signUpForShift };
 

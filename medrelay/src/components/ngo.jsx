@@ -21,7 +21,7 @@ function Ngo() {
 
     useEffect(() => {
         let active = true;
-
+        
         async function loadSupplies() {
             try {
                 const snapshot = await getDocs(collection(db, "supplies"));
