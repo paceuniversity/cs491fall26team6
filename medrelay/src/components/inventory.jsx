@@ -16,56 +16,9 @@ import {
     useTable,
 } from '@tanstack/react-table';
 import './inventory.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getAllSupplies } from '../firebase/supplies';
 import { Badge, Card, Col, Container, Form, Pagination, Row, Table } from 'react-bootstrap';
-
-const sampleInventory = [
-    {
-        id: 'item-001',
-        name: 'Nitrile Gloves (Box of 100)',
-        type: 'PPE',
-        location: { latitude: 40.7128, longitude: -74.0060 },
-        count: 240,
-        minCount: 50,
-        expirationDate: '2028-03-15',
-    },
-    {
-        id: 'item-002',
-        name: 'Sterile Gauze Pads 4x4',
-        type: 'Wound Care',
-        location: { latitude: 40.7128, longitude: -74.0060 },
-        count: 35,
-        minCount: 100,
-        expirationDate: '2027-08-01',
-    },
-    {
-        id: 'item-003',
-        name: 'Oral Rehydration Salts',
-        type: 'Medication',
-        location: { latitude: 40.7128, longitude: -74.0060 },
-        count: 500,
-        minCount: 200,
-        expirationDate: '2026-11-20',
-    },
-    {
-        id: 'item-004',
-        name: 'Disposable Syringes 5mL',
-        type: 'Injection Supplies',
-        location: { latitude: 40.7128, longitude: -74.0060 },
-        count: 0,
-        minCount: 150,
-        expirationDate: '2029-01-10',
-    },
-    {
-        id: 'item-005',
-        name: 'Amoxicillin 500mg (Bottle)',
-        type: 'Medication',
-        location: { latitude: 40.7128, longitude: -74.0060 },
-        count: 80,
-        minCount: 40,
-        expirationDate: '2026-09-30',
-    },
-];
 
 const features = tableFeatures({
     columnFilteringFeature,
@@ -116,7 +69,10 @@ const columns = helper.columns([
         header: 'Expires',
         sortFn: 'basic',
         enableGlobalFilter: false,
-        cell: ({ getValue }) => parseDate(getValue()).toLocaleDateString(),
+        cell: ({ getValue }) => {
+            const date = getValue();
+            return date ? parseDate(date).toLocaleDateString() : '—';
+        },
     }),
     helper.accessor(getStatus, {
         id: 'status',
@@ -176,7 +132,29 @@ function parseDate(dateString) {
 }
 
 export default function Inventory() {
-    const [inventory] = useState(sampleInventory);
+    const [inventory, setInventory] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        let active = true;
+
+        getAllSupplies()
+            .then((supplies) => {
+                if (active) setInventory(supplies);
+            })
+            .catch((err) => {
+                console.error('Error fetching supplies:', err);
+                if (active) setError('Unable to load inventory.');
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const table = useTable({ features, columns, data: inventory, initialState, getRowId });
 
@@ -207,6 +185,8 @@ export default function Inventory() {
     return (
         <Container className="inventory_page">
             <h1 className="inventory_title">Donation Inventory</h1>
+            {loading && <p role="status" className="text-muted">Loading inventory...</p>}
+            {error && <p role="alert" className="text-danger">{error}</p>}
 
             <Row xs={2} lg={4} className="g-3 mb-4">
                 {summaryCards.map((card) => (
@@ -295,7 +275,7 @@ export default function Inventory() {
                             ))}
                         </tr>
                     ))}
-                    {rows.length === 0 && (
+                    {!loading && rows.length === 0 && (
                         <tr>
                             <td colSpan={columns.length} className="text-center text-muted py-4">
                                 No matching items found.

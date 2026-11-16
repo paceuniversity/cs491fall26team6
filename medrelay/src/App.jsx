@@ -8,6 +8,7 @@ import { useAuth } from "./contexts/authContext/useAuth";
 import { doSignOut } from "./firebase/auth";
 
 import logo from "./assets/MedRelay.png";
+import DisasterMap from "./components/DisasterMap";
 import Home from "./components/Home";
 import Inventory from "./components/inventory";
 import NGO from "./components/ngo";
@@ -18,76 +19,78 @@ import VolunteerSignup from "./components/VolunteerSignup";
 
 
 function App() {
-  const { userLoggedIn } = useAuth();
-  const [signOutError, setSignOutError] = useState("");
-  const [isSigningOut, setIsSigningOut] = useState(false);
+const { userLoggedIn } = useAuth();
+const [signOutError, setSignOutError] = useState("");
+const [isSigningOut, setIsSigningOut] = useState(false);
 
-  async function handleSignOut() {
-    setIsSigningOut(true);
-    setSignOutError("");
-    try {
-      await doSignOut();
-    } catch {
-      setSignOutError("Unable to sign out. Please try again.");
-    } finally {
-      setIsSigningOut(false);
-    }
-  }
+async function handleSignOut() {
+setIsSigningOut(true);
+setSignOutError("");
+try {
+    await doSignOut();
+} catch {
+    setSignOutError("Unable to sign out. Please try again.");
+} finally {
+    setIsSigningOut(false);
+}
+}
 
-  if (!userLoggedIn) {
-    return (
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<SignUp />} />
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
-      </BrowserRouter>
-    );
-  }
-  return (
+if (!userLoggedIn) {
+return (
     <BrowserRouter>
-      <Navbar bg="light" expand="lg">
-        <Container>
-          <Navbar.Brand as={Link} to="/">
-            <img
-              src={logo}
-              alt="MedRelay Logo"
-              className="logo"
-            />
-            <span>MedRelay</span>
-          </Navbar.Brand>
-          <Nav>
-            <Nav.Link as={Link} to="/">Home</Nav.Link>
-            <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
-            <Nav.Link as={Link} to="/volunteer">Volunteer</Nav.Link>
-            <Nav.Link as={Link} to="/inventory">Donate</Nav.Link>
-            <Nav.Link as={Link} to="/people">People</Nav.Link>
-            <Nav.Link as={Link} to="/profile">Profile</Nav.Link>
-            <Button onClick={handleSignOut} disabled={isSigningOut}>
-              {isSigningOut ? "Signing out..." : "Sign out"}
-            </Button>
-          </Nav>
-        </Container>
-      </Navbar>
-
-      <Container>
-        {signOutError && <p role="alert" className="text-danger">{signOutError}</p>}
-        <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/volunteer" element={<Volunteer />} />
-            <Route path="/volunteer/signup" element={<VolunteerSignup />} />
-            <Route path="/ngo" element={<NGO />} />
-            <Route path="/inventory" element={<Inventory />} />
-            <Route path="/people" element={<People />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/profile/:uid" element={<Profile />} />
-            <Route path="/login" element={<Navigate to="/" replace />} />
-            <Route path="/signup" element={<Navigate to="/" replace />} />
-          </Routes>
-      </Container>
+    <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
     </BrowserRouter>
-  );
+);
+}
+return (
+<BrowserRouter>
+    <Navbar bg="light" expand="lg">
+    <Container>
+        <Navbar.Brand as={Link} to="/">
+        <img
+            src={logo}
+            alt="MedRelay Logo"
+            className="logo"
+        />
+        <span>MedRelay</span>
+        </Navbar.Brand>
+        <Nav>
+        <Nav.Link as={Link} to="/">Home</Nav.Link>
+        <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
+        <Nav.Link as={Link} to="/volunteer">Volunteer</Nav.Link>
+        <Nav.Link as={Link} to="/inventory">Donate</Nav.Link>
+        <Nav.Link as={Link} to="/map">Map</Nav.Link>
+        <Nav.Link as={Link} to="/people">People</Nav.Link>
+        <Nav.Link as={Link} to="/profile">Profile</Nav.Link>
+        <Button onClick={handleSignOut} disabled={isSigningOut}>
+            {isSigningOut ? "Signing out..." : "Sign out"}
+        </Button>
+        </Nav>
+    </Container>
+    </Navbar>
+
+    <Container>
+    {signOutError && <p role="alert" className="text-danger">{signOutError}</p>}
+    <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/volunteer" element={<Volunteer />} />
+        <Route path="/volunteer/signup" element={<VolunteerSignup />} />
+        <Route path="/ngo" element={<NGO />} />
+        <Route path="/inventory" element={<Inventory />} />
+        <Route path="/map" element={<DisasterMap />} />
+        <Route path="/people" element={<People />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/profile/:uid" element={<Profile />} />
+        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route path="/signup" element={<Navigate to="/" replace />} />
+        </Routes>
+    </Container>
+</BrowserRouter>
+);
 }
 
 

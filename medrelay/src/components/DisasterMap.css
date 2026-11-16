@@ -1,0 +1,24 @@
+.disaster-map {
+  padding: 24px 0;
+  text-align: left;
+}
+
+.disaster-map h1 {
+  color: #21618c;
+}
+
+.disaster-map-description {
+  margin-bottom: 20px;
+}
+
+.disaster-map-frame {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 60vh, 600px);
+  border: 1px solid #dce4e9;
+  border-radius: 12px;
+}
+
+.disaster-map-link {
+  margin-top: 12px;
+}
