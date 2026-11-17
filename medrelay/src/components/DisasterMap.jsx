@@ -7,6 +7,7 @@ if (apiKey) setOptions({ key: apiKey, v: "weekly" });
 
 export default function DisasterMap() {
 const mapRef = useRef(null);
+const googleMapRef = useRef(null);
 const [error, setError] = useState("");
 
 useEffect(() => {
@@ -16,7 +17,7 @@ let cancelled = false;
 importLibrary("maps")
     .then(({ Map }) => {
     if (cancelled || !mapRef.current) return;
-    new Map(mapRef.current, {
+    googleMapRef.current = new Map(mapRef.current, {
         center: { lat: 20, lng: 0 },
         zoom: 2,
         streetViewControl: false,
@@ -28,8 +29,38 @@ importLibrary("maps")
 
 return () => {
     cancelled = true;
+    googleMapRef.current = null;
 };
 }, []);
+
+function useCurrentLocation() {
+    if (!navigator.geolocation) {
+        setError("Your browser does not support location access.");
+        return;
+    }
+
+    if (!googleMapRef.current) {
+        setError("Please wait for the map to load, then try again.");
+        return;
+    }
+
+    setError("");
+    navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+            googleMapRef.current?.setCenter({
+                lat: coords.latitude,
+                lng: coords.longitude,
+            });
+            googleMapRef.current?.setZoom(14);
+        },
+        () => {
+            if (googleMapRef.current) {
+                setError("Could not access your location. Check your browser permissions and try again.");
+            }
+        },
+        { timeout: 10000 }
+    );
+}
 
 return (
 <section className="disaster-map" aria-labelledby="disaster-map-title">
@@ -39,6 +70,7 @@ return (
     </p>
     {!apiKey && <p role="alert">Add VITE_GOOGLE_MAPS_API_KEY to .env.local and restart the development server.</p>}
     {error && <p role="alert">{error}</p>}
+    {apiKey && <button type="button" onClick={useCurrentLocation}>Use my location</button>}
     {apiKey && <div ref={mapRef} className="disaster-map-frame" aria-label="Google world map" />}
     <p className="disaster-map-link">
     <a href="https://www.google.com/maps/@20,0,2z" target="_blank" rel="noopener noreferrer">
