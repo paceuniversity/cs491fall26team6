@@ -1,4 +1,4 @@
-import { Col, Container, Dropdown, Row } from 'react-bootstrap';
+import { Button, Col, Container, Dropdown, Row } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import image from '../assets/volunteer.jpg';
 import "./Volunteer.css";
@@ -41,11 +41,17 @@ return(
             ))}
         </Dropdown.Menu>
         </Dropdown>
+        <Button size="sm" variant="log" className="history_log" onClick={() => navigate('/volunteer/signup')}>
+            View shift history
+        </Button>
 </div>
         </Col>
         </Row>
 
     </Container>
 );
+
+
 }
+
 export default Volunteer;
