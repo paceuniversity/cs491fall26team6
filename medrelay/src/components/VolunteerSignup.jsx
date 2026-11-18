@@ -93,7 +93,7 @@ function VolunteerSignup() {
         setError("");
         try {
             await completeSignup(record.id, currentUser.uid);
-            setSuccessMsg(`Marked "${record.shiftTitle}" as completed.`);
+            setSuccessMsg(`Marked "${record.shiftTitle}" as completed and saved to your shift history.`);
             setRefreshKey((key) => key + 1);
         } catch (err) {
             setError(err.code ? "Could not mark this shift complete. Please try again." : err.message);
