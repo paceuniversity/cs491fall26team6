@@ -18,7 +18,7 @@ function Ngo() {
     const [origin, setOrigin] = useState(null);
     const [locating, setLocating] = useState(false);
     const [locationError, setLocationError] = useState("");
-
+    const [showRequest, setShowRequest] = useState(false);
     useEffect(() => {
         let active = true;
         
@@ -95,6 +95,24 @@ function Ngo() {
                     <h2 className="ngo_intro">
                         How can we help you to support medical supplies?
                     </h2>
+                    <Button variant="primary" onClick={() => setShowRequest(true)}>
+                        Request a supply
+                    </Button>
+                    {showRequest && (
+        <div className="ngo_request_form">
+            <Form.Label htmlFor="request-name">Supply needed</Form.Label>
+            <Form.Control id="request-name" placeholder="Enter needed supply name" />
+
+            <Form.Label htmlFor="request-urgency" className="mt-2">
+                Urgency level
+            </Form.Label>
+            <Form.Select id="request-urgency" defaultValue="medium">
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+            </Form.Select>
+        </div>
+)}
                     <Form.Control
                         type="search"
                         placeholder="Search medical supplies..."
