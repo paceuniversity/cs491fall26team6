@@ -1,12 +1,4 @@
-import {
-    collection,
-    doc,
-    getDocs,
-    orderBy,
-    query,
-    runTransaction,
-    serverTimestamp,
-    where
+import { collection, query, where, orderBy, getDocs, doc, runTransaction, serverTimestamp, deleteField
 } from "firebase/firestore";
 import { db } from "../firebase/firebase";
 
@@ -86,6 +78,20 @@ transaction.update(signupRef, { status: "completed", completedAt: serverTimestam
 });
 }
 
+// Undo completion while keeping the volunteer's reserved spot.
+async function undoCompleteSignup(signupId, volunteerId) {
+const signupRef = doc(db, "signups", signupId);
+await runTransaction(db, async (transaction) => {
+const snapshot = await transaction.get(signupRef);
+if (!snapshot.exists()) throw new Error("This signup no longer exists. Reload your records.");
+const signup = snapshot.data();
+if (signup.volunteerId !== volunteerId) throw new Error("This signup does not belong to you.");
+if (signup.status === "scheduled") return;
+if (signup.status !== "completed") throw new Error("Only completed signups can be restored.");
+transaction.update(signupRef, { status: "scheduled", completedAt: deleteField() });
+});
+}
+
 // Delete the signup and restore its spot together, at most once.
 async function cancelSignup(shiftId, signupId, volunteerId) {
 const signupRef = doc(db, "signups", signupId);
@@ -113,5 +119,5 @@ transaction.delete(signupRef);
 }
 
 
-export { cancelSignup, completeSignup, getMySignupRecords, getMySignups, getOpenShifts, signUpForShift };
+export { cancelSignup, completeSignup, getMySignupRecords, getMySignups, getOpenShifts, signUpForShift, undoCompleteSignup };
 
