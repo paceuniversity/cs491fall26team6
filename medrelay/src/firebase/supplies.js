@@ -71,6 +71,7 @@ export const addSupply = async (uid, { name, type, count, minCount, expirationDa
         minCount: toNumber(minCount),
         expirationDate,
         location: toLocation(location),
+        createdBy: uid,
     };
     const ref = await addDoc(collection(db, "supplies"), supply);
     return { ...supply, id: ref.id};

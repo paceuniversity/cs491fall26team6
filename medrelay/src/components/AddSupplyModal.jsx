@@ -11,7 +11,7 @@ const emptyForm = {
     longitude: '',
 };
 
-export default function AddSupplyModal ({ show, onHide, onAdd }) {
+export default function AddSupplyModal({ show, onHide, onSave, categories }) {
     const [form, setForm] = useState(emptyForm);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
