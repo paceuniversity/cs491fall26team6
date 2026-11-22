@@ -1,8 +1,7 @@
 import { collection, getDocs, addDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
-//supplies live in the "supplies" collection, one document per item. the Firestore rules make this collection read-only for signed-in users;
-//supply documents are added and edited by hand in the Firebase console.
+//supplies live in the "supplies" collection, one document per item. signed in users can add supplies from inventory page.
 
 //expected fields on each document:
 //  name           string
@@ -64,7 +63,7 @@ export const getAllSupplies = async () => {
 }
 
 //add new supply document. returns in the same shape as getAllSupplies()
-export const addSupply = async ({ name, type, count, minCount, expirationDate, location }) => {
+export const addSupply = async (uid, { name, type, count, minCount, expirationDate, location }) => {
     const supply = {
         name: name.trim(),
         type: type.trim(),
