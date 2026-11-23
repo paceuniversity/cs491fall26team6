@@ -9,6 +9,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // A signed-in user who has verified their email address. Firebase puts
+    // "email_verified" into the sign-in token once the emailed link is clicked.
+    // Every rule below uses this, except creating your own profile at sign-up.
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
     // User profiles: one document per account. The document ID is the
     // Firebase Auth user ID of the account that owns it.
     match /users/{userId} {
@@ -23,12 +30,14 @@ service cloud.firestore {
             && data.accountType in ['hospital', 'ngo', 'donor', 'volunteer'];
       }
 
-      // Any signed-in user can view any profile.
-      allow read: if request.auth != null;
+      // Any verified user can view any profile.
+      allow read: if isVerifiedUser();
 
       // A user can create only their own profile, and only with the five
       // fields the sign-up page saves. The email must be the one they signed
       // in with, and the join date must be right now, so neither can be faked.
+      // This is the one rule that does not need a verified email, because the
+      // sign-up page saves the profile before the user has clicked the link.
       allow create: if request.auth != null
                     && request.auth.uid == userId
                     && request.resource.data.keys().hasOnly(
@@ -41,7 +50,7 @@ service cloud.firestore {
       // organization and account type. Every other field is locked, so nobody
       // can change their email or join date, or give themselves a field such
       // as a verified status.
-      allow update: if request.auth != null
+      allow update: if isVerifiedUser()
                     && request.auth.uid == userId
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
                          ['name', 'organization', 'accountType'])
@@ -53,14 +62,14 @@ service cloud.firestore {
     // Shifts: the volunteer shifts on the Volunteer page. Shift documents are
     // added and edited by hand in the Firebase console.
     match /shifts/{shiftId} {
-      // Any signed-in user can view shifts.
-      allow read: if request.auth != null;
+      // Any verified user can view shifts.
+      allow read: if isVerifiedUser();
 
       // Signing up for a shift, or canceling, changes its signedUpCount.
       // That is the only field the app may change, and the new value must be
       // a whole number that is not negative. Keeping the number correct is
       // left to the app's sign-up and cancel code.
-      allow update: if request.auth != null
+      allow update: if isVerifiedUser()
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signedUpCount'])
                     && request.resource.data.signedUpCount is int
                     && request.resource.data.signedUpCount >= 0;
@@ -75,25 +84,25 @@ service cloud.firestore {
       // A volunteer can open only their own signups. "resource == null" means
       // the signup does not exist yet: the Sign up button looks for one right
       // before it creates it, so that look-up has to be allowed too.
-      allow get: if request.auth != null
+      allow get: if isVerifiedUser()
                  && (resource == null || resource.data.volunteerId == request.auth.uid);
 
       // A volunteer can list only their own signups (My volunteer records).
-      allow list: if request.auth != null
+      allow list: if isVerifiedUser()
                   && resource.data.volunteerId == request.auth.uid;
 
       // A volunteer can create a signup only under their own user ID.
-      allow create: if request.auth != null
+      allow create: if isVerifiedUser()
                     && request.resource.data.volunteerId == request.auth.uid;
 
       // A volunteer can edit their own signup (Mark complete), but cannot
       // hand it over to another user.
-      allow update: if request.auth != null
+      allow update: if isVerifiedUser()
                     && resource.data.volunteerId == request.auth.uid
                     && request.resource.data.volunteerId == request.auth.uid;
 
       // A volunteer can delete their own signup (Cancel sign-up).
-      allow delete: if request.auth != null
+      allow delete: if isVerifiedUser()
                     && resource.data.volunteerId == request.auth.uid;
     }
 
@@ -116,19 +125,19 @@ service cloud.firestore {
             && (data.location == null || data.location is map);
       }
 
-      // Any signed-in user can view supplies.
-      allow read: if request.auth != null;
+      // Any verified user can view supplies.
+      allow read: if isVerifiedUser();
 
-      // Any signed-in user can add a supply from the Inventory page.
+      // Any verified user can add a supply from the Inventory page.
       // createdBy must be the user who is adding it.
-      allow create: if request.auth != null
+      allow create: if isVerifiedUser()
                     && request.resource.data.createdBy == request.auth.uid
                     && isValidSupply(request.resource.data);
 
       // Only the user who added a supply can edit it (for example to fix a
       // wrong expiration date). They cannot hand it over to another user, and
       // the edited supply must still be valid.
-      allow update: if request.auth != null
+      allow update: if isVerifiedUser()
                     && resource.data.createdBy == request.auth.uid
                     && request.resource.data.createdBy == request.auth.uid
                     && isValidSupply(request.resource.data);
@@ -137,7 +146,7 @@ service cloud.firestore {
       // page, for example when it has expired or was entered by mistake.
       // Supplies added by hand in the Firebase console have no createdBy,
       // so they can only be removed from the console.
-      allow delete: if request.auth != null
+      allow delete: if isVerifiedUser()
                     && resource.data.createdBy == request.auth.uid;
     }
   }

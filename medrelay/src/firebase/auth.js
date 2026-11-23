@@ -35,6 +35,15 @@ export const doRefreshEmailVerified = async () => {
     return user.emailVerified;
 }
 
+// The database rules read "verified" from the sign-in token. A token saved before the user
+// verified their email still says "not verified", for up to an hour. If the account is verified
+// but its saved token is out of date, this renews the token once.
+export const doRenewTokenIfVerified = async (user) => {
+    if (!user?.emailVerified) return;
+    const token = await user.getIdTokenResult();
+    if (!token.claims.email_verified) await user.getIdToken(true);
+}
+
 // Plain-English messages for the Firebase Auth error codes users are likely to hit.
 const AUTH_ERROR_MESSAGES = {
     "auth/invalid-credential": "Incorrect email or password.",
