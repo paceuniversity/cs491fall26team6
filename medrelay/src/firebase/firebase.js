@@ -2,15 +2,28 @@ import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
+// The Firebase config is read from environment variables instead of being written here.
+// On your own computer they live in medrelay/.env.local (copy .env.example to make one).
+// On the deployed site they are set in the Vercel project settings.
 const firebaseConfig = {
-    apiKey: "AIzaSyDvQig6qp3vOvBsRWEEZxqvdnvkMiq7-nU",
-    authDomain: "medrelay-a1da6.firebaseapp.com",
-    projectId: "medrelay-a1da6",
-    storageBucket: "medrelay-a1da6.firebasestorage.app",
-    messagingSenderId: "1075593710474",
-    appId: "1:1075593710474:web:c133188c052261198c1673",
-    measurementId: "G-F70MPVCXGQ"
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
 };
+
+// Stop with a clear message if a value is missing, instead of a confusing Firebase error later.
+const requiredKeys = ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId"];
+const missingKeys = requiredKeys.filter((key) => !firebaseConfig[key]);
+if (missingKeys.length > 0) {
+    throw new Error(
+        `Firebase config is missing: ${missingKeys.join(", ")}. ` +
+        "Copy medrelay/.env.example to medrelay/.env.local, fill in the values, and restart the dev server."
+    );
+}
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);

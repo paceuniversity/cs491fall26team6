@@ -11,7 +11,23 @@ const emptyForm = {
     longitude: '',
 };
 
-export default function AddSupplyModal({ show, onHide, onSave, categories }) {
+//turn a saved supply into form values, so the form can be pre-filled for editing
+function toForm(supply) {
+    if (!supply) return emptyForm;
+    return {
+        name: supply.name ?? '',
+        type: supply.type ?? '',
+        count: String(supply.count ?? ''),
+        minCount: String(supply.minCount ?? ''),
+        expirationDate: supply.expirationDate ?? '',
+        latitude: supply.location ? String(supply.location.latitude) : '',
+        longitude: supply.location ? String(supply.location.longitude) : '',
+    };
+}
+
+//used for both adding and editing. pass a supply to edit it; leave it out to add a new one.
+export default function AddSupplyModal({ show, onHide, onSave, categories, supply = null }) {
+    const isEditing = supply !== null;
     const [form, setForm] = useState(emptyForm);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -45,18 +61,20 @@ export default function AddSupplyModal({ show, onHide, onSave, categories }) {
             });
             handleClose();
         } catch (err) {
-            console.error('Error adding supply:', err);
-            setError('Unable to add item. Please try again.');
+            console.error(isEditing ? 'Error updating supply:' : 'Error adding supply:', err);
+            setError(isEditing
+                ? 'Unable to save changes. Please try again.'
+                : 'Unable to add item. Please try again.');
         } finally {
             setSaving(false);
         }
     };
 
     return (
-        <Modal show={show} onHide={handleClose} centered>
+        <Modal show={show} onHide={handleClose} onShow={() => setForm(toForm(supply))} centered>
             <Form onSubmit={handleSubmit}>
                 <Modal.Header closeButton>
-                    <Modal.Title>Add item</Modal.Title>
+                    <Modal.Title>{isEditing ? 'Edit item' : 'Add item'}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     {error && <p role="alert" className="text-danger">{error}</p>}
@@ -116,7 +134,7 @@ export default function AddSupplyModal({ show, onHide, onSave, categories }) {
                 <Modal.Footer>
                     <Button variant="secondary" onClick={handleClose} disabled={saving}>Cancel</Button>
                     <Button type="submit" variant="primary" disabled={saving}>
-                        {saving ? 'Saving...' : 'Add item'}
+                        {saving ? 'Saving...' : isEditing ? 'Save changes' : 'Add item'}
                     </Button>
                 </Modal.Footer>
             </Form>

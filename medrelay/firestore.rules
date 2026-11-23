@@ -9,29 +9,175 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // A signed-in user who has verified their email address. Firebase puts
+    // "email_verified" into the sign-in token once the emailed link is clicked.
+    // Every rule below uses this, except creating your own profile at sign-up.
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // An administrator: a verified user who has a document in the "admins"
+    // collection under their own user ID. Admin documents are added by hand
+    // in the Firebase console. The app can never create one.
+    function isAdmin() {
+      return isVerifiedUser()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
     // User profiles: one document per account. The document ID is the
     // Firebase Auth user ID of the account that owns it.
     match /users/{userId} {
-      // Any signed-in user can view any profile.
-      allow read: if request.auth != null;
+      // The three fields a user is allowed to choose for themselves.
+      // Used by both create and update.
+      function hasValidProfileFields(data) {
+        return data.name is string
+            && data.name.size() > 0
+            && data.name.size() <= 100
+            && data.organization is string
+            && data.organization.size() <= 100
+            && data.accountType in ['hospital', 'ngo', 'donor', 'volunteer'];
+      }
 
-      // Only the owner can create or edit their own profile.
-      allow create, update: if request.auth != null && request.auth.uid == userId;
+      // Any verified user can view any profile.
+      allow read: if isVerifiedUser();
+
+      // A user can create only their own profile, and only with the five
+      // fields the sign-up page saves. The email must be the one they signed
+      // in with, and the join date must be right now, so neither can be faked.
+      // This is the one rule that does not need a verified email, because the
+      // sign-up page saves the profile before the user has clicked the link.
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.keys().hasOnly(
+                         ['name', 'email', 'organization', 'accountType', 'dateJoined'])
+                    && hasValidProfileFields(request.resource.data)
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.dateJoined == request.time;
+
+      // A user can edit only their own profile, and only their name,
+      // organization and account type. Every other field is locked, so nobody
+      // can change their email or join date, or give themselves a field such
+      // as a verified status.
+      // While their organization is pending or verified they can change their
+      // name only. The organization name and account type are what was
+      // checked, so they stay as they are until the status changes.
+      allow update: if isVerifiedUser()
+                    && request.auth.uid == userId
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['name', 'organization', 'accountType'])
+                    && hasValidProfileFields(request.resource.data)
+                    && (!(resource.data.get('verificationStatus', '') in ['pending', 'verified'])
+                        || !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+                             ['organization', 'accountType']));
+
+      // Organization verification. A profile can carry a verificationStatus of
+      // "pending", "verified" or "rejected". A profile with no status has
+      // never asked to be verified.
+
+      // Asking to be verified: the owner may set their own status to
+      // "pending" and nothing else. It only works in the same save that
+      // stores their verification record, so a profile is never pending with
+      // no documents behind it. A verified organization cannot reset itself.
+      allow update: if isVerifiedUser()
+                    && request.auth.uid == userId
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['verificationStatus'])
+                    && request.resource.data.verificationStatus == 'pending'
+                    && resource.data.get('verificationStatus', '') != 'verified'
+                    && existsAfter(/databases/$(database)/documents/verifications/$(userId));
+
+      // Reviewing: an administrator may mark an organization that has asked
+      // as "verified" or "rejected", and may change nothing else on the
+      // profile. The review time must be right now.
+      allow update: if isAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['verificationStatus', 'verificationReviewedAt'])
+                    && request.resource.data.verificationStatus in ['verified', 'rejected']
+                    && resource.data.get('verificationStatus', '') in ['pending', 'verified', 'rejected']
+                    && request.resource.data.verificationReviewedAt == request.time;
 
       // There is no "allow delete", so profiles cannot be deleted from the app.
+    }
+
+    // Administrators. The document ID is the administrator's user ID. These
+    // documents are added by hand in the Firebase console. The app can only
+    // look up whether the signed-in user is one, and cannot list or change them.
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && request.auth.uid == adminId;
+    }
+
+    // Verification records: the private half of an organization's request to
+    // be verified. The document ID is the user ID of the account. It points at
+    // the organization's documents, so only that user and administrators can
+    // read it. Profiles are public to every user, which is why this is kept
+    // in a separate collection.
+    match /verifications/{userId} {
+      // True unless this account's organization is already verified.
+      function notYetVerified() {
+        return get(/databases/$(database)/documents/users/$(userId))
+                 .data.get('verificationStatus', '') != 'verified';
+      }
+
+      allow read: if isVerifiedUser()
+                  && (request.auth.uid == userId || isAdmin());
+
+      // The owner can save or replace their own record, stamped with the
+      // current time, unless their organization is already verified. Both
+      // documents must be saved in the same save, so a record never points
+      // at a file that is not there.
+      allow create, update: if isVerifiedUser()
+                            && request.auth.uid == userId
+                            && request.resource.data.keys().hasOnly(['submittedAt', 'documents'])
+                            && request.resource.data.submittedAt == request.time
+                            && request.resource.data.documents is list
+                            && request.resource.data.documents.size() == 2
+                            && existsAfter(/databases/$(database)/documents/verifications/$(userId)/files/registrationCertificate)
+                            && existsAfter(/databases/$(database)/documents/verifications/$(userId)/files/taxId)
+                            && notYetVerified();
+
+      // There is no "allow delete", so a record cannot be removed from the app.
+
+      // The uploaded documents themselves, one database document per file.
+      // Firebase Storage needs a paid plan, so the files are kept here
+      // instead. A database document cannot be larger than about 1 MB, which
+      // is why each file is limited to 900 KB (921,600 bytes).
+      match /files/{fileId} {
+        allow read: if isVerifiedUser()
+                    && (request.auth.uid == userId || isAdmin());
+
+        // The owner can save or replace their two documents: a PDF, JPG or
+        // PNG, with a size that matches the file, stamped with the current
+        // time, unless their organization is already verified.
+        allow create, update: if isVerifiedUser()
+                              && request.auth.uid == userId
+                              && fileId in ['registrationCertificate', 'taxId']
+                              && request.resource.data.keys().hasOnly(
+                                   ['name', 'contentType', 'size', 'data', 'uploadedAt'])
+                              && request.resource.data.name is string
+                              && request.resource.data.name.size() > 0
+                              && request.resource.data.name.size() <= 200
+                              && request.resource.data.contentType in
+                                   ['application/pdf', 'image/jpeg', 'image/png']
+                              && request.resource.data.data is bytes
+                              && request.resource.data.data.size() > 0
+                              && request.resource.data.data.size() <= 921600
+                              && request.resource.data.size == request.resource.data.data.size()
+                              && request.resource.data.uploadedAt == request.time
+                              && notYetVerified();
+      }
     }
 
     // Shifts: the volunteer shifts on the Volunteer page. Shift documents are
     // added and edited by hand in the Firebase console.
     match /shifts/{shiftId} {
-      // Any signed-in user can view shifts.
-      allow read: if request.auth != null;
+      // Any verified user can view shifts.
+      allow read: if isVerifiedUser();
 
       // Signing up for a shift, or canceling, changes its signedUpCount.
       // That is the only field the app may change, and the new value must be
       // a whole number that is not negative. Keeping the number correct is
       // left to the app's sign-up and cancel code.
-      allow update: if request.auth != null
+      allow update: if isVerifiedUser()
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signedUpCount'])
                     && request.resource.data.signedUpCount is int
                     && request.resource.data.signedUpCount >= 0;
@@ -46,60 +192,108 @@ service cloud.firestore {
       // A volunteer can open only their own signups. "resource == null" means
       // the signup does not exist yet: the Sign up button looks for one right
       // before it creates it, so that look-up has to be allowed too.
-      allow get: if request.auth != null
+      allow get: if isVerifiedUser()
                  && (resource == null || resource.data.volunteerId == request.auth.uid);
 
       // A volunteer can list only their own signups (My volunteer records).
-      allow list: if request.auth != null
+      allow list: if isVerifiedUser()
                   && resource.data.volunteerId == request.auth.uid;
 
       // A volunteer can create a signup only under their own user ID.
-      allow create: if request.auth != null
+      allow create: if isVerifiedUser()
                     && request.resource.data.volunteerId == request.auth.uid;
 
       // A volunteer can edit their own signup (Mark complete), but cannot
       // hand it over to another user.
-      allow update: if request.auth != null
+      allow update: if isVerifiedUser()
                     && resource.data.volunteerId == request.auth.uid
                     && request.resource.data.volunteerId == request.auth.uid;
 
       // A volunteer can delete their own signup (Cancel sign-up).
-      allow delete: if request.auth != null
+      allow delete: if isVerifiedUser()
                     && resource.data.volunteerId == request.auth.uid;
     }
 
     // Supplies: the medical supplies on the Inventory and NGO pages.
     match /supplies/{supplyId} {
-      // Any signed-in user can view supplies.
-      allow read: if request.auth != null;
+      // A supply must have exactly these fields, with the right types.
+      // Used by both create and update.
+      function isValidSupply(data) {
+        return data.keys().hasOnly(
+                 ['name', 'type', 'count', 'minCount', 'expirationDate', 'location', 'createdBy'])
+            && data.name is string
+            && data.name.size() > 0
+            && data.type is string
+            && data.count is int
+            && data.count >= 0
+            && data.minCount is int
+            && data.minCount >= 0
+            && data.expirationDate is string
+            && data.expirationDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && (data.location == null || data.location is map);
+      }
 
-      // Any signed-in user can add a supply from the Inventory page. The new
-      // document must have exactly these fields with the right types, and
+      // Any verified user can view supplies.
+      allow read: if isVerifiedUser();
+
+      // Any verified user can add a supply from the Inventory page.
       // createdBy must be the user who is adding it.
-      allow create: if request.auth != null
-                    && request.resource.data.keys().hasOnly(
-                         ['name', 'type', 'count', 'minCount', 'expirationDate', 'location', 'createdBy'])
+      allow create: if isVerifiedUser()
                     && request.resource.data.createdBy == request.auth.uid
-                    && request.resource.data.name is string
-                    && request.resource.data.name.size() > 0
-                    && request.resource.data.type is string
-                    && request.resource.data.count is int
-                    && request.resource.data.count >= 0
-                    && request.resource.data.minCount is int
-                    && request.resource.data.minCount >= 0
-                    && request.resource.data.expirationDate is string
-                    && request.resource.data.expirationDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-                    && (request.resource.data.location == null
-                        || request.resource.data.location is map);
+                    && isValidSupply(request.resource.data);
+
+      // Only the user who added a supply can edit it (for example to fix a
+      // wrong expiration date). They cannot hand it over to another user, and
+      // the edited supply must still be valid.
+      allow update: if isVerifiedUser()
+                    && resource.data.createdBy == request.auth.uid
+                    && request.resource.data.createdBy == request.auth.uid
+                    && isValidSupply(request.resource.data);
 
       // Only the user who added a supply can remove it from the Inventory
       // page, for example when it has expired or was entered by mistake.
       // Supplies added by hand in the Firebase console have no createdBy,
       // so they can only be removed from the console.
-      allow delete: if request.auth != null
+      allow delete: if isVerifiedUser()
                     && resource.data.createdBy == request.auth.uid;
+    }
 
-      // There is no "allow update" yet.
+    // Supply requests: what an NGO coordinator asks for on the NGO page.
+    //  Each saved request must carry createdBy, the user ID of the person who posted it.
+    match /supplyRequests/{requestId} {
+      // The fields the request form fills in, with the right types.
+      // Used by both create and update.
+      function isValidRequest(data) {
+        return data.name is string
+            && data.name.size() > 0
+            && data.name.size() <= 120
+            && data.quantity is int
+            && data.quantity > 0
+            && data.urgency in ['high', 'medium', 'low'];
+      }
+
+      // Any verified user can view requests.
+      allow read: if isVerifiedUser();
+
+      // Only a verified organization can post a request, and only under its
+      // own user ID. That means an administrator has approved the
+      // organization's documents, which is more than a verified email.
+      allow create: if isVerifiedUser()
+                    && request.resource.data.createdBy == request.auth.uid
+                    && isValidRequest(request.resource.data)
+                    && get(/databases/$(database)/documents/users/$(request.auth.uid))
+                         .data.get('verificationStatus', '') == 'verified';
+
+      // Only the user who posted a request can edit it. They cannot hand it
+      // over to another user, and the edited request must still be valid.
+      allow update: if isVerifiedUser()
+                    && resource.data.createdBy == request.auth.uid
+                    && request.resource.data.createdBy == request.auth.uid
+                    && isValidRequest(request.resource.data);
+
+      // Only the user who posted a request can delete it.
+      allow delete: if isVerifiedUser()
+                    && resource.data.createdBy == request.auth.uid;
     }
   }
 }
