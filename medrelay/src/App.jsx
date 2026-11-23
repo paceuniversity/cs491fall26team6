@@ -15,6 +15,7 @@ import Inventory from "./components/inventory";
 import NGO from "./components/ngo";
 import People from "./components/people";
 import Profile from "./components/profile";
+import OrganizationVerification from "./components/verification";
 import Volunteer from "./components/Volunteer";
 import VolunteerSignup from "./components/VolunteerSignup";
 
@@ -92,6 +93,7 @@ return (
         <Route path="/people" element={<People />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/profile/:uid" element={<Profile />} />
+        <Route path="/verification" element={<OrganizationVerification />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         </Routes>

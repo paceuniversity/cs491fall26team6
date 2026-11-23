@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, Card, Container } from "react-bootstrap";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext/useAuth";
 import { ACCOUNT_TYPE_LABELS, getUserProfile } from "../../firebase/profiles";
 import ProfileEditForm from "./ProfileEditForm";
@@ -93,10 +93,16 @@ function Profile({ profileUid, isOwnProfile, ownEmail }) {
                         </dl>
                     )}
                     {!loading && !error && !editing && isOwnProfile && (
-                        <div className={profile ? "text-start mt-3" : "mt-3"}>
+                        <div className={profile ? "d-flex flex-wrap gap-2 mt-3" : "mt-3"}>
                             <Button variant="outline-primary" onClick={() => setEditing(true)}>
                                 {profile ? "Edit profile" : "Create profile"}
                             </Button>
+                            {/* NGO accounts can send documents to have their organization verified. */}
+                            {profile?.accountType === "ngo" && (
+                                <Button as={Link} to="/verification" variant="outline-secondary">
+                                    Organization verification
+                                </Button>
+                            )}
                         </div>
                     )}
                     {!loading && !error && editing && isOwnProfile && (
