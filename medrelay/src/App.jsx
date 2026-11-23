@@ -4,22 +4,27 @@ import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import Login from "./components/auth/login";
 import SignUp from "./components/auth/signup";
+import VerifyEmail from "./components/auth/verify";
 import { useAuth } from "./contexts/authContext/useAuth";
+import { useIsAdmin } from "./contexts/authContext/useIsAdmin";
 import { doSignOut } from "./firebase/auth";
 
 import logo from "./assets/MedRelay.png";
+import Admin from "./components/admin";
 import DisasterMap from "./components/DisasterMap";
 import Home from "./components/Home";
 import Inventory from "./components/inventory";
 import NGO from "./components/ngo";
 import People from "./components/people";
 import Profile from "./components/profile";
+import OrganizationVerification from "./components/verification";
 import Volunteer from "./components/Volunteer";
 import VolunteerSignup from "./components/VolunteerSignup";
 
 
 function App() {
-const { userLoggedIn } = useAuth();
+const { userLoggedIn, emailVerified } = useAuth();
+const { isAdmin } = useIsAdmin();
 const [signOutError, setSignOutError] = useState("");
 const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -46,6 +51,12 @@ return (
     </BrowserRouter>
 );
 }
+
+// Signed in, but the email address is not verified yet: show only the "check your email" screen.
+if (!emailVerified) {
+return <VerifyEmail />;
+}
+
 return (
 <BrowserRouter>
     <Navbar bg="light" expand="lg">
@@ -66,6 +77,7 @@ return (
         <Nav.Link as={Link} to="/map">Map</Nav.Link>
         <Nav.Link as={Link} to="/people">People</Nav.Link>
         <Nav.Link as={Link} to="/profile">Profile</Nav.Link>
+        {isAdmin && <Nav.Link as={Link} to="/admin">Admin</Nav.Link>}
         <Button onClick={handleSignOut} disabled={isSigningOut}>
             {isSigningOut ? "Signing out..." : "Sign out"}
         </Button>
@@ -85,6 +97,8 @@ return (
         <Route path="/people" element={<People />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/profile/:uid" element={<Profile />} />
+        <Route path="/verification" element={<OrganizationVerification />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         </Routes>
