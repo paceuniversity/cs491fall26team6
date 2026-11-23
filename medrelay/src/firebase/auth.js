@@ -1,6 +1,6 @@
 import { auth } from "./firebase";
 
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 
 export const doSignInWithGoogle = () => {
     return signInWithPopup(auth, new GoogleAuthProvider());
@@ -16,6 +16,12 @@ export const doSignInWithEmailAndPassword = async (email, password) => {
 
 export const doSignOut = () => {
     return auth.signOut();
+}
+
+// Emails the user a link that proves the address is theirs. Firebase marks the account as
+// verified once they click it.
+export const doSendEmailVerification = (user) => {
+    return sendEmailVerification(user);
 }
 
 // Plain-English messages for the Firebase Auth error codes users are likely to hit.

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Card, Container, Form } from "react-bootstrap";
 import { Link } from "react-router-dom";
-import { doCreateUserWithEmailAndPassword, getAuthErrorMessage } from "../../../firebase/auth";
+import { doCreateUserWithEmailAndPassword, doSendEmailVerification, getAuthErrorMessage } from "../../../firebase/auth";
 import { doCreateUserProfile } from "../../../firebase/profiles";
 import "./signup.css";
 
@@ -41,6 +41,13 @@ function SignUp() {
                 organization: organization.trim(),
                 accountType,
             });
+            // Email the new user a link that proves the address is theirs. If the email cannot be
+            // sent the account still exists, so this must not show an "account failed" error.
+            try {
+                await doSendEmailVerification(credential.user);
+            } catch (err) {
+                console.error("Error sending verification email:", err);
+            }
         } catch (err) {
             console.error("Error creating account:", err);
             setError(getAuthErrorMessage(err));
