@@ -68,16 +68,48 @@ service cloud.firestore {
                     && resource.data.volunteerId == request.auth.uid;
     }
 
-    // Supplies: the medical supplies on the NGO page. Supply documents are
-    // added and edited by hand in the Firebase console.
+    // Supplies: the medical supplies on the Inventory and NGO pages.
     match /supplies/{supplyId} {
+      // A supply must have exactly these fields, with the right types.
+      // Used by both create and update.
+      function isValidSupply(data) {
+        return data.keys().hasOnly(
+                 ['name', 'type', 'count', 'minCount', 'expirationDate', 'location', 'createdBy'])
+            && data.name is string
+            && data.name.size() > 0
+            && data.type is string
+            && data.count is int
+            && data.count >= 0
+            && data.minCount is int
+            && data.minCount >= 0
+            && data.expirationDate is string
+            && data.expirationDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && (data.location == null || data.location is map);
+      }
+
       // Any signed-in user can view supplies.
       allow read: if request.auth != null;
 
-      // There is no "allow write", so the app cannot change supplies.
-    }
+      // Any signed-in user can add a supply from the Inventory page.
+      // createdBy must be the user who is adding it.
+      allow create: if request.auth != null
+                    && request.resource.data.createdBy == request.auth.uid
+                    && isValidSupply(request.resource.data);
 
-    // Any collection not listed above is closed to everyone. A feature that
-    // saves data in a new collection needs its own block here first.
+      // Only the user who added a supply can edit it (for example to fix a
+      // wrong expiration date). They cannot hand it over to another user, and
+      // the edited supply must still be valid.
+      allow update: if request.auth != null
+                    && resource.data.createdBy == request.auth.uid
+                    && request.resource.data.createdBy == request.auth.uid
+                    && isValidSupply(request.resource.data);
+
+      // Only the user who added a supply can remove it from the Inventory
+      // page, for example when it has expired or was entered by mistake.
+      // Supplies added by hand in the Firebase console have no createdBy,
+      // so they can only be removed from the console.
+      allow delete: if request.auth != null
+                    && resource.data.createdBy == request.auth.uid;
+    }
   }
 }

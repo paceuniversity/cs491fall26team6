@@ -1,6 +1,8 @@
 import { collection, getDocs, getFirestore } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Button, Col, Container, Form, Row } from "react-bootstrap";
+import { createSupplyRequest } from "./supplyRequestsStore";
+import SupplyRequestsTable from "./SupplyRequestsTable";
 import image from "../assets/ngo.jpg";
 import { app } from "../firebase/firebase";
 import "./ngo.css";
@@ -18,10 +20,41 @@ function Ngo() {
     const [origin, setOrigin] = useState(null);
     const [locating, setLocating] = useState(false);
     const [locationError, setLocationError] = useState("");
+    const [showRequest, setShowRequest] = useState(false);
+    const [requestName, setRequestName] = useState("");
+    const [requestQuantity, setRequestQuantity] = useState("");
+    const [requestUrgency, setRequestUrgency] = useState("medium");
+    const [submitting, setSubmitting] = useState(false);
+    const [requestError, setRequestError] = useState("");
+    const [requestSuccess, setRequestSuccess] = useState("");
 
+    function submitRequest(event) {
+        event.preventDefault();
+        if (submitting) return;
+        setRequestError("");
+        setRequestSuccess("");
+        const quantity = Number(requestQuantity);
+        if (!requestName.trim() || !Number.isSafeInteger(quantity) || quantity < 1) {
+            setRequestError("Enter a supply name and a positive whole quantity.");
+            return;
+        }
+        setSubmitting(true);
+        try {
+            createSupplyRequest({ name: requestName, quantity, urgency: requestUrgency });
+            setRequestName("");
+            setRequestQuantity("");
+            setRequestUrgency("medium");
+            setShowRequest(false);
+            setRequestSuccess("Request added to the table below for this session.");
+        } catch {
+            setRequestError("Unable to submit your request. Please try again.");
+        } finally {
+            setSubmitting(false);
+        }
+    }
     useEffect(() => {
         let active = true;
-
+        
         async function loadSupplies() {
             try {
                 const snapshot = await getDocs(collection(db, "supplies"));
@@ -95,6 +128,40 @@ function Ngo() {
                     <h2 className="ngo_intro">
                         How can we help you to support medical supplies?
                     </h2>
+                    <Button className="mb-3" variant="primary" onClick={() => { setShowRequest(true); setRequestSuccess(""); }}>
+                        Request a supply
+                    </Button>
+                    {requestSuccess && <p role="status" className="text-success">{requestSuccess}</p>}
+                    {requestError && <p role="alert" className="text-danger">{requestError}</p>}
+                    {showRequest && (
+                        <Form onSubmit={submitRequest} className="p-3 mb-3 bg-white border rounded">
+                            <h3 className="h5">Request needed stock</h3>
+                            <fieldset disabled={submitting}>
+                                <Form.Group controlId="request-name" className="mb-3">
+                                    <Form.Label>Supply needed</Form.Label>
+                                    <Form.Control required maxLength={120} placeholder="e.g. Medical gloves"
+                                        value={requestName} onChange={(event) => setRequestName(event.target.value)} />
+                                </Form.Group>
+                                <Form.Group controlId="request-quantity" className="mb-3">
+                                    <Form.Label>Quantity needed</Form.Label>
+                                    <Form.Control required type="number" min="1" step="1" max={Number.MAX_SAFE_INTEGER}
+                                        value={requestQuantity} onChange={(event) => setRequestQuantity(event.target.value)} />
+                                </Form.Group>
+                                <Form.Group controlId="request-urgency" className="mb-3">
+                                    <Form.Label>Urgency level</Form.Label>
+                                    <Form.Select value={requestUrgency} onChange={(event) => setRequestUrgency(event.target.value)}>
+                                        <option value="high">High</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="low">Low</option>
+                                    </Form.Select>
+                                </Form.Group>
+                                <div className="d-flex gap-2">
+                                    <Button type="submit">{submitting ? "Submitting..." : "Submit request"}</Button>
+                                    <Button type="button" variant="outline-secondary" onClick={() => { setShowRequest(false); setRequestError(""); }}>Cancel</Button>
+                                </div>
+                            </fieldset>
+                        </Form>
+                    )}
                     <Form.Control
                         type="search"
                         placeholder="Search medical supplies..."
@@ -173,6 +240,7 @@ function Ngo() {
                     </div>
                 </Col>
             </Row>
+            <SupplyRequestsTable title="Submitted supply requests" />
         </Container>
     );
 }

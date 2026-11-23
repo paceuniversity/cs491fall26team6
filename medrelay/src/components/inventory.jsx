@@ -17,8 +17,11 @@ import {
 } from '@tanstack/react-table';
 import './inventory.css';
 import { useEffect, useState } from 'react';
-import { getAllSupplies } from '../firebase/supplies';
-import { Badge, Card, Col, Container, Form, Pagination, Row, Table } from 'react-bootstrap';
+import { getAllSupplies, removeSupply, updateSupply } from '../firebase/supplies';
+import { useAuth } from '../contexts/authContext/useAuth';
+import { Badge, Card, Col, Container, Form, Pagination, Row, Table, Button } from 'react-bootstrap';
+import AddSupplyModal from './AddSupplyModal';
+import RemoveSupplyModal from './RemoveSupplyModal';
 
 const features = tableFeatures({
     columnFilteringFeature,
@@ -135,6 +138,26 @@ export default function Inventory() {
     const [inventory, setInventory] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [showAddModal, setShowAddModal] = useState(false);
+    //the item waiting for the user to confirm removal, or null when the remove modal is closed
+    const [supplyToRemove, setSupplyToRemove] = useState(null);
+    //the item being edited, or null when the edit modal is closed
+    const [supplyToEdit, setSupplyToEdit] = useState(null);
+    const { currentUser } = useAuth();
+
+    //only the user who added an item may edit or remove it (matches the Firestore rules)
+    const canManage = (supply) => Boolean(currentUser) && supply.createdBy === currentUser.uid;
+
+    const handleEdit = async (fields) => {
+        const changes = await updateSupply(supplyToEdit.id, fields);
+        setInventory((items) => items.map((item) =>
+            item.id === supplyToEdit.id ? { ...item, ...changes } : item));
+    };
+
+    const handleRemove = async (supply) => {
+        await removeSupply(supply.id);
+        setInventory((items) => items.filter((item) => item.id !== supply.id));
+    };
 
     useEffect(() => {
         let active = true;
@@ -184,7 +207,10 @@ export default function Inventory() {
 
     return (
         <Container className="inventory_page">
-            <h1 className="inventory_title">Donation Inventory</h1>
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h1 className="inventory_title">Donation Inventory</h1>
+                <Button onClick={() => setShowAddModal(true)}>+ Add item</Button>
+            </div>
             {loading && <p role="status" className="text-muted">Loading inventory...</p>}
             {error && <p role="alert" className="text-danger">{error}</p>}
 
@@ -262,6 +288,7 @@ export default function Inventory() {
                                     </th>
                                 );
                             })}
+                            <th className="text-end">Actions</th>
                         </tr>
                     ))}
                 </thead>
@@ -273,11 +300,33 @@ export default function Inventory() {
                                     <table.FlexRender cell={cell} />
                                 </td>
                             ))}
+                            <td className="text-end">
+                                {canManage(row.original) && (
+                                    <div className="d-inline-flex gap-2">
+                                        <Button
+                                            variant="outline-primary"
+                                            size="sm"
+                                            aria-label={`Edit ${row.original.name}`}
+                                            onClick={() => setSupplyToEdit(row.original)}
+                                        >
+                                            Edit
+                                        </Button>
+                                        <Button
+                                            variant="outline-danger"
+                                            size="sm"
+                                            aria-label={`Remove ${row.original.name}`}
+                                            onClick={() => setSupplyToRemove(row.original)}
+                                        >
+                                            Remove
+                                        </Button>
+                                    </div>
+                                )}
+                            </td>
                         </tr>
                     ))}
                     {!loading && rows.length === 0 && (
                         <tr>
-                            <td colSpan={columns.length} className="text-center text-muted py-4">
+                            <td colSpan={columns.length + 1} className="text-center text-muted py-4">
                                 No matching items found.
                             </td>
                         </tr>
@@ -301,6 +350,28 @@ export default function Inventory() {
                     />
                 </Pagination>
             </div>
+
+            <AddSupplyModal
+                show={showAddModal}
+                onHide={() => setShowAddModal(false)}
+                onSave={async (supply) => console.log('would save:', supply)}
+                categories={categories}
+            />
+
+            <AddSupplyModal
+                show={supplyToEdit !== null}
+                onHide={() => setSupplyToEdit(null)}
+                onSave={handleEdit}
+                categories={categories}
+                supply={supplyToEdit}
+            />
+
+            <RemoveSupplyModal
+                show={supplyToRemove !== null}
+                onHide={() => setSupplyToRemove(null)}
+                onRemove={handleRemove}
+                supply={supplyToRemove}
+            />
         </Container>
     );
 }
