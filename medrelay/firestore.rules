@@ -92,7 +92,14 @@ service cloud.firestore {
                     && (request.resource.data.location == null
                         || request.resource.data.location is map);
 
-      // There is no "allow update" or "allow delete" yet.
+      // Only the user who added a supply can remove it from the Inventory
+      // page, for example when it has expired or was entered by mistake.
+      // Supplies added by hand in the Firebase console have no createdBy,
+      // so they can only be removed from the console.
+      allow delete: if request.auth != null
+                    && resource.data.createdBy == request.auth.uid;
+
+      // There is no "allow update" yet.
     }
   }
 }

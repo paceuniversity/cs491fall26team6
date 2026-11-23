@@ -1,7 +1,7 @@
-import { collection, getDocs, addDoc } from "firebase/firestore";
+import { collection, getDocs, addDoc, deleteDoc, doc } from "firebase/firestore";
 import { db } from "./firebase";
 
-//supplies live in the "supplies" collection, one document per item. signed in users can add supplies from inventory page.
+//supplies live in the "supplies" collection, one document per item. signed in users can add and remove supplies from inventory page.
 
 //expected fields on each document:
 //  name           string
@@ -75,4 +75,11 @@ export const addSupply = async (uid, { name, type, count, minCount, expirationDa
     };
     const ref = await addDoc(collection(db, "supplies"), supply);
     return { ...supply, id: ref.id};
+}
+
+//permanently delete one supply document by its id (the same id getAllSupplies() returns).
+//firestore rules only allow this for the user whose uid matches the supply's createdBy.
+export const removeSupply = async (supplyId) => {
+    if (!supplyId) throw new Error("removeSupply needs a supply id");
+    await deleteDoc(doc(db, "supplies", supplyId));
 }
