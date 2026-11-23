@@ -106,18 +106,59 @@ service cloud.firestore {
     // read it. Profiles are public to every user, which is why this is kept
     // in a separate collection.
     match /verifications/{userId} {
+      // True unless this account's organization is already verified.
+      function notYetVerified() {
+        return get(/databases/$(database)/documents/users/$(userId))
+                 .data.get('verificationStatus', '') != 'verified';
+      }
+
       allow read: if isVerifiedUser()
                   && (request.auth.uid == userId || isAdmin());
 
       // The owner can save or replace their own record, stamped with the
-      // current time, unless their organization is already verified.
+      // current time, unless their organization is already verified. Both
+      // documents must be saved in the same save, so a record never points
+      // at a file that is not there.
       allow create, update: if isVerifiedUser()
                             && request.auth.uid == userId
+                            && request.resource.data.keys().hasOnly(['submittedAt', 'documents'])
                             && request.resource.data.submittedAt == request.time
-                            && get(/databases/$(database)/documents/users/$(userId))
-                                 .data.get('verificationStatus', '') != 'verified';
+                            && request.resource.data.documents is list
+                            && request.resource.data.documents.size() == 2
+                            && existsAfter(/databases/$(database)/documents/verifications/$(userId)/files/registrationCertificate)
+                            && existsAfter(/databases/$(database)/documents/verifications/$(userId)/files/taxId)
+                            && notYetVerified();
 
       // There is no "allow delete", so a record cannot be removed from the app.
+
+      // The uploaded documents themselves, one database document per file.
+      // Firebase Storage needs a paid plan, so the files are kept here
+      // instead. A database document cannot be larger than about 1 MB, which
+      // is why each file is limited to 900 KB (921,600 bytes).
+      match /files/{fileId} {
+        allow read: if isVerifiedUser()
+                    && (request.auth.uid == userId || isAdmin());
+
+        // The owner can save or replace their two documents: a PDF, JPG or
+        // PNG, with a size that matches the file, stamped with the current
+        // time, unless their organization is already verified.
+        allow create, update: if isVerifiedUser()
+                              && request.auth.uid == userId
+                              && fileId in ['registrationCertificate', 'taxId']
+                              && request.resource.data.keys().hasOnly(
+                                   ['name', 'contentType', 'size', 'data', 'uploadedAt'])
+                              && request.resource.data.name is string
+                              && request.resource.data.name.size() > 0
+                              && request.resource.data.name.size() <= 200
+                              && request.resource.data.contentType in
+                                   ['application/pdf', 'image/jpeg', 'image/png']
+                              && request.resource.data.data is bytes
+                              && request.resource.data.data.size() > 0
+                              && request.resource.data.data.size() <= 921600
+                              && request.resource.data.size == request.resource.data.data.size()
+                              && request.resource.data.uploadedAt == request.time
+                              && notYetVerified();
+      }
     }
 
     // Shifts: the volunteer shifts on the Volunteer page. Shift documents are
