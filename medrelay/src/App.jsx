@@ -6,9 +6,11 @@ import Login from "./components/auth/login";
 import SignUp from "./components/auth/signup";
 import VerifyEmail from "./components/auth/verify";
 import { useAuth } from "./contexts/authContext/useAuth";
+import { useIsAdmin } from "./contexts/authContext/useIsAdmin";
 import { doSignOut } from "./firebase/auth";
 
 import logo from "./assets/MedRelay.png";
+import Admin from "./components/admin";
 import DisasterMap from "./components/DisasterMap";
 import Home from "./components/Home";
 import Inventory from "./components/inventory";
@@ -22,6 +24,7 @@ import VolunteerSignup from "./components/VolunteerSignup";
 
 function App() {
 const { userLoggedIn, emailVerified } = useAuth();
+const { isAdmin } = useIsAdmin();
 const [signOutError, setSignOutError] = useState("");
 const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -74,6 +77,7 @@ return (
         <Nav.Link as={Link} to="/map">Map</Nav.Link>
         <Nav.Link as={Link} to="/people">People</Nav.Link>
         <Nav.Link as={Link} to="/profile">Profile</Nav.Link>
+        {isAdmin && <Nav.Link as={Link} to="/admin">Admin</Nav.Link>}
         <Button onClick={handleSignOut} disabled={isSigningOut}>
             {isSigningOut ? "Signing out..." : "Sign out"}
         </Button>
@@ -94,6 +98,7 @@ return (
         <Route path="/profile" element={<Profile />} />
         <Route path="/profile/:uid" element={<Profile />} />
         <Route path="/verification" element={<OrganizationVerification />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         </Routes>

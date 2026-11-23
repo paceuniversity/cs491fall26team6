@@ -1,4 +1,15 @@
-import { Bytes, doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
+import {
+    Bytes,
+    collection,
+    doc,
+    getDoc,
+    getDocs,
+    query,
+    serverTimestamp,
+    updateDoc,
+    where,
+    writeBatch,
+} from "firebase/firestore";
 import { db } from "./firebase";
 
 // Organization verification.
@@ -11,6 +22,7 @@ import { db } from "./firebase";
 //   users/{uid}.verificationStatus     "pending", "verified" or "rejected". Public, shown as a badge.
 //   verifications/{uid}                when it was submitted, and a list describing the two files. Private.
 //   verifications/{uid}/files/{type}   the files themselves. Private.
+//   admins/{uid}                       marks an administrator. Added by hand in the Firebase console.
 
 // The two documents an organization has to upload.
 export const VERIFICATION_DOCUMENTS = [
@@ -77,6 +89,33 @@ export const getVerificationDocumentUrl = async (uid, type) => {
     const snapshot = await getDoc(doc(db, "verifications", uid, "files", type));
     if (!snapshot.exists()) return null;
     const { data, contentType, name } = snapshot.data();
-    const blob = new Blob([data.toUint8Array()], { type: contentType });
+    // Only ever hand the browser a PDF or an image, whatever type was saved with the file.
+    const blobType = ALLOWED_DOCUMENT_TYPES.includes(contentType) ? contentType : "application/octet-stream";
+    const blob = new Blob([data.toUint8Array()], { type: blobType });
     return { url: URL.createObjectURL(blob), name };
+}
+
+// Is this account an administrator? Administrators have a document in the "admins" collection
+// under their own user ID. Those documents are added by hand in the Firebase console.
+export const isAdministrator = async (uid) => {
+    const snapshot = await getDoc(doc(db, "admins", uid));
+    return snapshot.exists();
+}
+
+// Every profile whose organization is waiting for review, sorted by organization name.
+export const getPendingOrganizations = async () => {
+    const pending = query(collection(db, "users"), where("verificationStatus", "==", "pending"));
+    const snapshot = await getDocs(pending);
+    return snapshot.docs
+        .map((d) => ({ ...d.data(), uid: d.id }))
+        .sort((a, b) => (a.organization || "").localeCompare(b.organization || ""));
+}
+
+// Mark an organization "verified" or "rejected", and record when. The security rules only
+// allow administrators to do this.
+export const reviewOrganization = (uid, decision) => {
+    return updateDoc(doc(db, "users", uid), {
+        verificationStatus: decision,
+        verificationReviewedAt: serverTimestamp(),
+    });
 }
