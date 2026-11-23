@@ -12,11 +12,40 @@ service cloud.firestore {
     // User profiles: one document per account. The document ID is the
     // Firebase Auth user ID of the account that owns it.
     match /users/{userId} {
+      // The three fields a user is allowed to choose for themselves.
+      // Used by both create and update.
+      function hasValidProfileFields(data) {
+        return data.name is string
+            && data.name.size() > 0
+            && data.name.size() <= 100
+            && data.organization is string
+            && data.organization.size() <= 100
+            && data.accountType in ['hospital', 'ngo', 'donor', 'volunteer'];
+      }
+
       // Any signed-in user can view any profile.
       allow read: if request.auth != null;
 
-      // Only the owner can create or edit their own profile.
-      allow create, update: if request.auth != null && request.auth.uid == userId;
+      // A user can create only their own profile, and only with the five
+      // fields the sign-up page saves. The email must be the one they signed
+      // in with, and the join date must be right now, so neither can be faked.
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.keys().hasOnly(
+                         ['name', 'email', 'organization', 'accountType', 'dateJoined'])
+                    && hasValidProfileFields(request.resource.data)
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.dateJoined == request.time;
+
+      // A user can edit only their own profile, and only their name,
+      // organization and account type. Every other field is locked, so nobody
+      // can change their email or join date, or give themselves a field such
+      // as a verified status.
+      allow update: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['name', 'organization', 'accountType'])
+                    && hasValidProfileFields(request.resource.data);
 
       // There is no "allow delete", so profiles cannot be deleted from the app.
     }
