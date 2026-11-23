@@ -149,5 +149,39 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
                     && resource.data.createdBy == request.auth.uid;
     }
+
+    // Supply requests: what an NGO coordinator asks for on the NGO page.
+    //  Each saved request must carry createdBy, the user ID of the person who posted it.
+    match /supplyRequests/{requestId} {
+      // The fields the request form fills in, with the right types.
+      // Used by both create and update.
+      function isValidRequest(data) {
+        return data.name is string
+            && data.name.size() > 0
+            && data.name.size() <= 120
+            && data.quantity is int
+            && data.quantity > 0
+            && data.urgency in ['high', 'medium', 'low'];
+      }
+
+      // Any verified user can view requests.
+      allow read: if isVerifiedUser();
+
+      // A verified user can post a request only under their own user ID.
+      allow create: if isVerifiedUser()
+                    && request.resource.data.createdBy == request.auth.uid
+                    && isValidRequest(request.resource.data);
+
+      // Only the user who posted a request can edit it. They cannot hand it
+      // over to another user, and the edited request must still be valid.
+      allow update: if isVerifiedUser()
+                    && resource.data.createdBy == request.auth.uid
+                    && request.resource.data.createdBy == request.auth.uid
+                    && isValidRequest(request.resource.data);
+
+      // Only the user who posted a request can delete it.
+      allow delete: if isVerifiedUser()
+                    && resource.data.createdBy == request.auth.uid;
+    }
   }
 }
