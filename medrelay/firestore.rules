@@ -16,6 +16,14 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
+    // An administrator: a verified user who has a document in the "admins"
+    // collection under their own user ID. Admin documents are added by hand
+    // in the Firebase console. The app can never create one.
+    function isAdmin() {
+      return isVerifiedUser()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
     // User profiles: one document per account. The document ID is the
     // Firebase Auth user ID of the account that owns it.
     match /users/{userId} {
@@ -56,7 +64,60 @@ service cloud.firestore {
                          ['name', 'organization', 'accountType'])
                     && hasValidProfileFields(request.resource.data);
 
+      // Organization verification. A profile can carry a verificationStatus of
+      // "pending", "verified" or "rejected". A profile with no status has
+      // never asked to be verified.
+
+      // Asking to be verified: the owner may set their own status to
+      // "pending" and nothing else. It only works in the same save that
+      // stores their verification record, so a profile is never pending with
+      // no documents behind it. A verified organization cannot reset itself.
+      allow update: if isVerifiedUser()
+                    && request.auth.uid == userId
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['verificationStatus'])
+                    && request.resource.data.verificationStatus == 'pending'
+                    && resource.data.get('verificationStatus', '') != 'verified'
+                    && existsAfter(/databases/$(database)/documents/verifications/$(userId));
+
+      // Reviewing: an administrator may mark an organization that has asked
+      // as "verified" or "rejected", and may change nothing else on the
+      // profile. The review time must be right now.
+      allow update: if isAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['verificationStatus', 'verificationReviewedAt'])
+                    && request.resource.data.verificationStatus in ['verified', 'rejected']
+                    && resource.data.get('verificationStatus', '') in ['pending', 'verified', 'rejected']
+                    && request.resource.data.verificationReviewedAt == request.time;
+
       // There is no "allow delete", so profiles cannot be deleted from the app.
+    }
+
+    // Administrators. The document ID is the administrator's user ID. These
+    // documents are added by hand in the Firebase console. The app can only
+    // look up whether the signed-in user is one, and cannot list or change them.
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && request.auth.uid == adminId;
+    }
+
+    // Verification records: the private half of an organization's request to
+    // be verified. The document ID is the user ID of the account. It points at
+    // the organization's documents, so only that user and administrators can
+    // read it. Profiles are public to every user, which is why this is kept
+    // in a separate collection.
+    match /verifications/{userId} {
+      allow read: if isVerifiedUser()
+                  && (request.auth.uid == userId || isAdmin());
+
+      // The owner can save or replace their own record, stamped with the
+      // current time, unless their organization is already verified.
+      allow create, update: if isVerifiedUser()
+                            && request.auth.uid == userId
+                            && request.resource.data.submittedAt == request.time
+                            && get(/databases/$(database)/documents/users/$(userId))
+                                 .data.get('verificationStatus', '') != 'verified';
+
+      // There is no "allow delete", so a record cannot be removed from the app.
     }
 
     // Shifts: the volunteer shifts on the Volunteer page. Shift documents are
