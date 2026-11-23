@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import Login from "./components/auth/login";
 import SignUp from "./components/auth/signup";
+import VerifyEmail from "./components/auth/verify";
 import { useAuth } from "./contexts/authContext/useAuth";
 import { doSignOut } from "./firebase/auth";
 
@@ -19,7 +20,7 @@ import VolunteerSignup from "./components/VolunteerSignup";
 
 
 function App() {
-const { userLoggedIn } = useAuth();
+const { userLoggedIn, emailVerified } = useAuth();
 const [signOutError, setSignOutError] = useState("");
 const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -46,6 +47,12 @@ return (
     </BrowserRouter>
 );
 }
+
+// Signed in, but the email address is not verified yet: show only the "check your email" screen.
+if (!emailVerified) {
+return <VerifyEmail />;
+}
+
 return (
 <BrowserRouter>
     <Navbar bg="light" expand="lg">

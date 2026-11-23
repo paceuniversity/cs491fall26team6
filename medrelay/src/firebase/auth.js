@@ -24,6 +24,17 @@ export const doSendEmailVerification = (user) => {
     return sendEmailVerification(user);
 }
 
+// Asks Firebase for the latest details of the signed-in account and returns true if its email
+// is verified. The link in the email opens in another tab, so this page has to go and ask.
+// It also renews the sign-in token, because that token is what carries "verified" to the database.
+export const doRefreshEmailVerified = async () => {
+    const user = auth.currentUser;
+    if (!user) return false;
+    await user.reload();
+    await user.getIdToken(true);
+    return user.emailVerified;
+}
+
 // Plain-English messages for the Firebase Auth error codes users are likely to hit.
 const AUTH_ERROR_MESSAGES = {
     "auth/invalid-credential": "Incorrect email or password.",
