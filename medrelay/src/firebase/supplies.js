@@ -1,7 +1,7 @@
-import { collection, getDocs, addDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, getDocs, addDoc, deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
-//supplies live in the "supplies" collection, one document per item. signed in users can add and remove supplies from inventory page.
+//supplies live in the "supplies" collection, one document per item. signed in users can add supplies from inventory page, and edit or remove the ones they added.
 
 //expected fields on each document:
 //  name           string
@@ -62,19 +62,33 @@ export const getAllSupplies = async () => {
         .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-//add new supply document. returns in the same shape as getAllSupplies()
-export const addSupply = async (uid, { name, type, count, minCount, expirationDate, location }) => {
-    const supply = {
+//clean up the form values shared by adding and editing a supply
+function toSupplyFields({ name, type, count, minCount, expirationDate, location }) {
+    return {
         name: name.trim(),
         type: type.trim(),
         count: toNumber(count),
         minCount: toNumber(minCount),
         expirationDate,
         location: toLocation(location),
-        createdBy: uid,
     };
+}
+
+//add new supply document. returns in the same shape as getAllSupplies()
+export const addSupply = async (uid, fields) => {
+    const supply = { ...toSupplyFields(fields), createdBy: uid };
     const ref = await addDoc(collection(db, "supplies"), supply);
     return { ...supply, id: ref.id};
+}
+
+//change the fields of an existing supply, e.g. to fix a wrong expiration date.
+//createdBy is left as it is. returns the cleaned fields that were saved.
+//firestore rules only allow this for the user whose uid matches the supply's createdBy.
+export const updateSupply = async (supplyId, fields) => {
+    if (!supplyId) throw new Error("updateSupply needs a supply id");
+    const changes = toSupplyFields(fields);
+    await updateDoc(doc(db, "supplies", supplyId), changes);
+    return changes;
 }
 
 //permanently delete one supply document by its id (the same id getAllSupplies() returns).
