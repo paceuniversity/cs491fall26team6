@@ -221,6 +221,28 @@ Tested on November 10, 2026 with four test accounts: a hospital, an NGO, a volun
 
 The security rules were also checked automatically on the Firestore emulator, with the owner, another signed-in user, and a signed-out visitor each trying to read, create, edit and delete profiles. Every check passed.
 
+### Security Rules and Email Verification – Martin
+
+Teste with verified and unverified test accounts. The app was run against local Firebase emulators loaded with the `firestore.rules` file from this repository, so no real user data was touched.
+
+| # | Test | Expected result | Result |
+|---|---|---|---|
+| 1 | Sign up with a new account | A verification email is sent, and the "Check your email" screen is shown instead of the home page | Pass |
+| 2 | Press "I've verified my email" before clicking the link | "That email is not verified yet." is shown, and the account stays on the screen | Pass |
+| 3 | Press "Send the email again" | A second verification email is sent | Pass |
+| 4 | Click the link in the email, then press "I've verified my email" | The account is let into the app | Pass |
+| 5 | Click the link in the email, then reload the page without pressing the button | The account is let in, and the pages load their data | Pass |
+| 6 | Log in with an unverified account, or open a page link directly | Only the "Check your email" screen is shown | Pass |
+| 7 | With an unverified account, ask the database directly for profiles and supplies | Denied by the security rules | Pass |
+| 8 | Log in as a second account and open the first account's profile | The profile can be read, with no Edit button | Pass |
+| 9 | As the second account, try to edit the first account's profile directly | Denied by the security rules, and the profile is unchanged | Pass |
+| 10 | As the second account, open the inventory | The first account's item is listed, with no Edit or Remove button | Pass |
+| 11 | As the second account, try to edit or delete the first account's inventory item directly | Denied by the security rules, and the item is unchanged | Pass |
+| 12 | Try to add a verified status, an admin flag or a different email to your own profile | Denied by the security rules | Pass |
+| 13 | Start the app with a Firebase value missing from the env file | The app stops with a message that names the missing value | Pass |
+
+The security rules were also run through 73 automated checks on the Firestore emulator. They cover profiles, supplies, shifts, volunteer signups and supply requests, each tried as the owner, another verified user, an unverified user and a signed-out visitor. All 73 passed.
+
 ## Project Status
 
 **Status:** In Development Stage
