@@ -275,10 +275,14 @@ service cloud.firestore {
       // Any verified user can view requests.
       allow read: if isVerifiedUser();
 
-      // A verified user can post a request only under their own user ID.
+      // Only a verified organization can post a request, and only under its
+      // own user ID. That means an administrator has approved the
+      // organization's documents, which is more than a verified email.
       allow create: if isVerifiedUser()
                     && request.resource.data.createdBy == request.auth.uid
-                    && isValidRequest(request.resource.data);
+                    && isValidRequest(request.resource.data)
+                    && get(/databases/$(database)/documents/users/$(request.auth.uid))
+                         .data.get('verificationStatus', '') == 'verified';
 
       // Only the user who posted a request can edit it. They cannot hand it
       // over to another user, and the edited request must still be valid.
