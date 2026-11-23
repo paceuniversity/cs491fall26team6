@@ -159,13 +159,24 @@ cd cs491fall26team6/medrelay
 npm install
 ```
 
-**4. Start the development server**
+**4. Add your environment file**
+
+The app reads its Firebase and Google Maps settings from a file that is not stored in git.
+Copy `.env.example` to a new file named `.env.local` in the same folder, then fill in the values.
+The Firebase values are in the Firebase console under Project settings, Your apps.
+Restart the development server after changing this file.
+
+```bash
+cp .env.example .env.local
+```
+
+**5. Start the development server**
 
 ```bash
 npm run dev
 ```
 
-**5. Open the application**
+**6. Open the application**
 
 Open the local URL displayed by Vite using npm run dev bash;
 
