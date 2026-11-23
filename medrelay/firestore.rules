@@ -70,27 +70,39 @@ service cloud.firestore {
 
     // Supplies: the medical supplies on the Inventory and NGO pages.
     match /supplies/{supplyId} {
+      // A supply must have exactly these fields, with the right types.
+      // Used by both create and update.
+      function isValidSupply(data) {
+        return data.keys().hasOnly(
+                 ['name', 'type', 'count', 'minCount', 'expirationDate', 'location', 'createdBy'])
+            && data.name is string
+            && data.name.size() > 0
+            && data.type is string
+            && data.count is int
+            && data.count >= 0
+            && data.minCount is int
+            && data.minCount >= 0
+            && data.expirationDate is string
+            && data.expirationDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && (data.location == null || data.location is map);
+      }
+
       // Any signed-in user can view supplies.
       allow read: if request.auth != null;
 
-      // Any signed-in user can add a supply from the Inventory page. The new
-      // document must have exactly these fields with the right types, and
+      // Any signed-in user can add a supply from the Inventory page.
       // createdBy must be the user who is adding it.
       allow create: if request.auth != null
-                    && request.resource.data.keys().hasOnly(
-                         ['name', 'type', 'count', 'minCount', 'expirationDate', 'location', 'createdBy'])
                     && request.resource.data.createdBy == request.auth.uid
-                    && request.resource.data.name is string
-                    && request.resource.data.name.size() > 0
-                    && request.resource.data.type is string
-                    && request.resource.data.count is int
-                    && request.resource.data.count >= 0
-                    && request.resource.data.minCount is int
-                    && request.resource.data.minCount >= 0
-                    && request.resource.data.expirationDate is string
-                    && request.resource.data.expirationDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-                    && (request.resource.data.location == null
-                        || request.resource.data.location is map);
+                    && isValidSupply(request.resource.data);
+
+      // Only the user who added a supply can edit it (for example to fix a
+      // wrong expiration date). They cannot hand it over to another user, and
+      // the edited supply must still be valid.
+      allow update: if request.auth != null
+                    && resource.data.createdBy == request.auth.uid
+                    && request.resource.data.createdBy == request.auth.uid
+                    && isValidSupply(request.resource.data);
 
       // Only the user who added a supply can remove it from the Inventory
       // page, for example when it has expired or was entered by mistake.
@@ -98,8 +110,6 @@ service cloud.firestore {
       // so they can only be removed from the console.
       allow delete: if request.auth != null
                     && resource.data.createdBy == request.auth.uid;
-
-      // There is no "allow update" yet.
     }
   }
 }
