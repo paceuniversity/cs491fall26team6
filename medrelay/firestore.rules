@@ -58,11 +58,17 @@ service cloud.firestore {
       // organization and account type. Every other field is locked, so nobody
       // can change their email or join date, or give themselves a field such
       // as a verified status.
+      // While their organization is pending or verified they can change their
+      // name only. The organization name and account type are what was
+      // checked, so they stay as they are until the status changes.
       allow update: if isVerifiedUser()
                     && request.auth.uid == userId
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
                          ['name', 'organization', 'accountType'])
-                    && hasValidProfileFields(request.resource.data);
+                    && hasValidProfileFields(request.resource.data)
+                    && (!(resource.data.get('verificationStatus', '') in ['pending', 'verified'])
+                        || !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+                             ['organization', 'accountType']));
 
       // Organization verification. A profile can carry a verificationStatus of
       // "pending", "verified" or "rejected". A profile with no status has
