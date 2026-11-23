@@ -17,7 +17,7 @@ import {
 } from '@tanstack/react-table';
 import './inventory.css';
 import { useEffect, useState } from 'react';
-import { getAllSupplies, removeSupply, updateSupply } from '../firebase/supplies';
+import { addSupply, getAllSupplies, removeSupply, updateSupply } from '../firebase/supplies';
 import { useAuth } from '../contexts/authContext/useAuth';
 import { Badge, Card, Col, Container, Form, Pagination, Row, Table, Button } from 'react-bootstrap';
 import AddSupplyModal from './AddSupplyModal';
@@ -147,6 +147,12 @@ export default function Inventory() {
 
     //only the user who added an item may edit or remove it (matches the Firestore rules)
     const canManage = (supply) => Boolean(currentUser) && supply.createdBy === currentUser.uid;
+
+    const handleAdd = async (fields) => {
+        if (!currentUser) throw new Error('You must be signed in to add an item.');
+        const supply = await addSupply(currentUser.uid, fields);
+        setInventory((items) => [...items, supply]);
+    };
 
     const handleEdit = async (fields) => {
         const changes = await updateSupply(supplyToEdit.id, fields);
@@ -354,7 +360,7 @@ export default function Inventory() {
             <AddSupplyModal
                 show={showAddModal}
                 onHide={() => setShowAddModal(false)}
-                onSave={async (supply) => console.log('would save:', supply)}
+                onSave={handleAdd}
                 categories={categories}
             />
 
