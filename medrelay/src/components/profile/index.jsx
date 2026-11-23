@@ -3,6 +3,7 @@ import { Button, Card, Container } from "react-bootstrap";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext/useAuth";
 import { ACCOUNT_TYPE_LABELS, getUserProfile } from "../../firebase/profiles";
+import VerificationBadge from "../verification/VerificationBadge";
 import ProfileEditForm from "./ProfileEditForm";
 import "./profile.css";
 
@@ -85,7 +86,10 @@ function Profile({ profileUid, isOwnProfile, ownEmail }) {
                                 </>
                             )}
                             <dt>Organization</dt>
-                            <dd>{profile.organization || "Not provided"}</dd>
+                            <dd>
+                                {profile.organization || "Not provided"}{" "}
+                                <VerificationBadge status={profile.verificationStatus} publicOnly={!isOwnProfile} />
+                            </dd>
                             <dt>Account type</dt>
                             <dd>{ACCOUNT_TYPE_LABELS[profile.accountType] || "Not provided"}</dd>
                             <dt>Date joined</dt>

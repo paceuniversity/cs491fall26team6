@@ -3,6 +3,7 @@ import { Container, ListGroup } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext/useAuth";
 import { ACCOUNT_TYPE_LABELS, getAllUserProfiles } from "../../firebase/profiles";
+import VerificationBadge from "../verification/VerificationBadge";
 import "./people.css";
 
 // Lists every user who has a profile. Each row links to that profile.
@@ -52,7 +53,8 @@ function People() {
                             <span className="people_details">
                                 {person.organization || "No organization"}
                                 {" - "}
-                                {ACCOUNT_TYPE_LABELS[person.accountType] || "No account type"}
+                                {ACCOUNT_TYPE_LABELS[person.accountType] || "No account type"}{" "}
+                                <VerificationBadge status={person.verificationStatus} publicOnly />
                             </span>
                         </ListGroup.Item>
                     ))}
