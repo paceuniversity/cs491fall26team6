@@ -18,7 +18,8 @@ import {
 import './inventory.css';
 import { useEffect, useState } from 'react';
 import { getAllSupplies } from '../firebase/supplies';
-import { Badge, Card, Col, Container, Form, Pagination, Row, Table } from 'react-bootstrap';
+import { Badge, Card, Col, Container, Form, Pagination, Row, Table, Button } from 'react-bootstrap';
+import AddSupplyModal from './AddSupplyModal';
 
 const features = tableFeatures({
     columnFilteringFeature,
@@ -135,6 +136,7 @@ export default function Inventory() {
     const [inventory, setInventory] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [showAddModal, setShowAddModal] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -184,7 +186,10 @@ export default function Inventory() {
 
     return (
         <Container className="inventory_page">
-            <h1 className="inventory_title">Donation Inventory</h1>
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h1 className="inventory_title">Donation Inventory</h1>
+                <Button onClick={() => setShowAddModal(true)}>+ Add item</Button>
+            </div>
             {loading && <p role="status" className="text-muted">Loading inventory...</p>}
             {error && <p role="alert" className="text-danger">{error}</p>}
 
@@ -301,6 +306,13 @@ export default function Inventory() {
                     />
                 </Pagination>
             </div>
+
+            <AddSupplyModal
+                show={showAddModal}
+                onHide={() => setShowAddModal(false)}
+                onSave={async (supply) => console.log('would save:', supply)}
+                categories={categories}
+            />
         </Container>
     );
 }
