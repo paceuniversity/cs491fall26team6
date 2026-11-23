@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button, Col, Container, Form, Row } from "react-bootstrap";
 import { createSupplyRequest } from "./supplyRequestsStore";
 import SupplyRequestsTable from "./SupplyRequestsTable";
+import VerifiedOrganizationOnly from "./verification/VerifiedOrganizationOnly";
 import image from "../assets/ngo.jpg";
 import { app } from "../firebase/firebase";
 import "./ngo.css";
@@ -128,9 +129,12 @@ function Ngo() {
                     <h2 className="ngo_intro">
                         How can we help you to support medical supplies?
                     </h2>
-                    <Button className="mb-3" variant="primary" onClick={() => { setShowRequest(true); setRequestSuccess(""); }}>
-                        Request a supply
-                    </Button>
+                    {/* Only a verified organization gets this button. Without it the request form below cannot be opened. */}
+                    <VerifiedOrganizationOnly>
+                        <Button className="mb-3" variant="primary" onClick={() => { setShowRequest(true); setRequestSuccess(""); }}>
+                            Request a supply
+                        </Button>
+                    </VerifiedOrganizationOnly>
                     {requestSuccess && <p role="status" className="text-success">{requestSuccess}</p>}
                     {requestError && <p role="alert" className="text-danger">{requestError}</p>}
                     {showRequest && (
