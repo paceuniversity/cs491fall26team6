@@ -1,0 +1,37 @@
+.admin_container {
+    max-width: 720px;
+    padding-top: 48px;
+    padding-bottom: 48px;
+}
+
+.admin_title {
+    margin: 8px 0 24px;
+    font-size: 32px;
+    letter-spacing: normal;
+    color: #21618c;
+}
+
+.admin_row {
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+}
+
+.admin_organization {
+    margin: 0 0 4px;
+    font-size: 20px;
+}
+
+.admin_details {
+    font-size: 14px;
+}
+
+.admin_documents {
+    padding-left: 20px;
+}
+
+/* Long organization, user and file names wrap instead of spilling out of the card. */
+.admin_organization,
+.admin_details,
+.admin_documents {
+    overflow-wrap: anywhere;
+}

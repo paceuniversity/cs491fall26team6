@@ -12,6 +12,10 @@ function ProfileEditForm({ profile, isNew = false, email = "", onSaved, onCancel
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState("");
 
+    // While an organization is pending or verified, its name and account type are what was
+    // checked, so they cannot be edited. The security rules refuse the change as well.
+    const isLocked = ["pending", "verified"].includes(profile.verificationStatus);
+
     async function handleSubmit(event) {
         event.preventDefault();
         if (isSaving) return;
@@ -22,11 +26,10 @@ function ProfileEditForm({ profile, isNew = false, email = "", onSaved, onCancel
             return;
         }
 
-        const changes = {
-            name: trimmedName,
-            organization: organization.trim(),
-            accountType,
-        };
+        // A locked profile saves the name alone.
+        const changes = isLocked
+            ? { name: trimmedName }
+            : { name: trimmedName, organization: organization.trim(), accountType };
 
         setIsSaving(true);
         setError("");
@@ -64,6 +67,7 @@ function ProfileEditForm({ profile, isNew = false, email = "", onSaved, onCancel
                     type="text"
                     autoComplete="organization"
                     maxLength={100}
+                    disabled={isLocked}
                     value={organization}
                     onChange={(event) => setOrganization(event.target.value)}
                 />
@@ -73,6 +77,7 @@ function ProfileEditForm({ profile, isNew = false, email = "", onSaved, onCancel
                 <Form.Label>Account type</Form.Label>
                 <Form.Select
                     required
+                    disabled={isLocked}
                     value={accountType}
                     onChange={(event) => setAccountType(event.target.value)}
                 >
@@ -82,6 +87,13 @@ function ProfileEditForm({ profile, isNew = false, email = "", onSaved, onCancel
                     ))}
                 </Form.Select>
             </Form.Group>
+
+            {isLocked && (
+                <p className="text-muted small mb-3">
+                    The organization name and account type cannot be changed while your organization is
+                    pending or verified.
+                </p>
+            )}
 
             {error && <p role="alert" className="text-danger mb-3">{error}</p>}
 

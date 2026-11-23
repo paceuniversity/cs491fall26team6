@@ -17,7 +17,7 @@ import {
 } from '@tanstack/react-table';
 import './inventory.css';
 import { useEffect, useState } from 'react';
-import { getAllSupplies, removeSupply } from '../firebase/supplies';
+import { getAllSupplies, removeSupply, updateSupply } from '../firebase/supplies';
 import { useAuth } from '../contexts/authContext/useAuth';
 import { Badge, Card, Col, Container, Form, Pagination, Row, Table, Button } from 'react-bootstrap';
 import AddSupplyModal from './AddSupplyModal';
@@ -141,10 +141,18 @@ export default function Inventory() {
     const [showAddModal, setShowAddModal] = useState(false);
     //the item waiting for the user to confirm removal, or null when the remove modal is closed
     const [supplyToRemove, setSupplyToRemove] = useState(null);
+    //the item being edited, or null when the edit modal is closed
+    const [supplyToEdit, setSupplyToEdit] = useState(null);
     const { currentUser } = useAuth();
 
-    //only the user who added an item may remove it (matches the Firestore rules)
-    const canRemove = (supply) => Boolean(currentUser) && supply.createdBy === currentUser.uid;
+    //only the user who added an item may edit or remove it (matches the Firestore rules)
+    const canManage = (supply) => Boolean(currentUser) && supply.createdBy === currentUser.uid;
+
+    const handleEdit = async (fields) => {
+        const changes = await updateSupply(supplyToEdit.id, fields);
+        setInventory((items) => items.map((item) =>
+            item.id === supplyToEdit.id ? { ...item, ...changes } : item));
+    };
 
     const handleRemove = async (supply) => {
         await removeSupply(supply.id);
@@ -293,15 +301,25 @@ export default function Inventory() {
                                 </td>
                             ))}
                             <td className="text-end">
-                                {canRemove(row.original) && (
-                                    <Button
-                                        variant="outline-danger"
-                                        size="sm"
-                                        aria-label={`Remove ${row.original.name}`}
-                                        onClick={() => setSupplyToRemove(row.original)}
-                                    >
-                                        Remove
-                                    </Button>
+                                {canManage(row.original) && (
+                                    <div className="d-inline-flex gap-2">
+                                        <Button
+                                            variant="outline-primary"
+                                            size="sm"
+                                            aria-label={`Edit ${row.original.name}`}
+                                            onClick={() => setSupplyToEdit(row.original)}
+                                        >
+                                            Edit
+                                        </Button>
+                                        <Button
+                                            variant="outline-danger"
+                                            size="sm"
+                                            aria-label={`Remove ${row.original.name}`}
+                                            onClick={() => setSupplyToRemove(row.original)}
+                                        >
+                                            Remove
+                                        </Button>
+                                    </div>
                                 )}
                             </td>
                         </tr>
@@ -338,6 +356,14 @@ export default function Inventory() {
                 onHide={() => setShowAddModal(false)}
                 onSave={async (supply) => console.log('would save:', supply)}
                 categories={categories}
+            />
+
+            <AddSupplyModal
+                show={supplyToEdit !== null}
+                onHide={() => setSupplyToEdit(null)}
+                onSave={handleEdit}
+                categories={categories}
+                supply={supplyToEdit}
             />
 
             <RemoveSupplyModal
