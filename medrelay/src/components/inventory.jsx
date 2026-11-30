@@ -21,6 +21,7 @@ import { addSupply, getAllSupplies, removeSupply, updateSupply } from '../fireba
 import { useAuth } from '../contexts/authContext/useAuth';
 import { Badge, Card, Col, Container, Form, Pagination, Row, Table, Button } from 'react-bootstrap';
 import AddSupplyModal from './AddSupplyModal';
+import SupplyRequestsTable from './SupplyRequestsTable';
 import RemoveSupplyModal from './RemoveSupplyModal';
 
 const features = tableFeatures({
@@ -217,6 +218,9 @@ export default function Inventory() {
                 <h1 className="inventory_title">Donation Inventory</h1>
                 <Button onClick={() => setShowAddModal(true)}>+ Add item</Button>
             </div>
+            <SupplyRequestsTable title="Supplies needed by organizations" />
+
+            <h2 className="h4">Available donation inventory</h2>
             {loading && <p role="status" className="text-muted">Loading inventory...</p>}
             {error && <p role="alert" className="text-danger">{error}</p>}
 
