@@ -1,15 +1,42 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useId, useState } from "react";
+import { useAuth } from "../contexts/authContext/useAuth";
 import { Badge, Table } from "react-bootstrap";
-import { getSupplyRequests, subscribeToSupplyRequests } from "./supplyRequestsStore";
+import { subscribeToSupplyRequests } from "./supplyRequestsStore";
+import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
 
 export default function SupplyRequestsTable({ title = "NGO supply requests" }) {
-    const requests = useSyncExternalStore(subscribeToSupplyRequests, getSupplyRequests);
+    const { currentUser } = useAuth();
+    const headingId = useId();
+    const uid = currentUser?.uid;
+    const [feed, setFeed] = useState({ uid: null, requests: [], error: "" });
+
+    useEffect(() => {
+        if (!uid) return;
+        let active = true;
+        const unsubscribe = subscribeToSupplyRequests(
+            (requests) => {
+                if (active) setFeed({ uid, requests, error: "" });
+            },
+            (error) => {
+                if (!active) return;
+                console.error("Unable to read Firestore collection request:", error);
+                setFeed({ uid, requests: [], error: getSupplyRequestErrorMessage(error, "load") });
+            }
+        );
+        return () => { active = false; unsubscribe(); };
+    }, [uid]);
+
+    const loading = Boolean(uid) && feed.uid !== uid;
+    const requests = uid && feed.uid === uid ? feed.requests : [];
+    const error = !uid ? "Sign in to view supply requests." : feed.uid === uid ? feed.error : "";
 
     return (
-        <section className="my-4 p-3 bg-white border rounded text-start">
-            <h2 className="h4">{title}</h2>
+        <section aria-labelledby={headingId} className="supply_requests_section my-4 p-3 bg-white border rounded text-start">
+            <h2 id={headingId} className="h4">{title}</h2>
             <p className="text-muted">Requests appear in urgency order, with high urgency first.</p>
-            <p className="text-muted">Requests are temporary and clear when you refresh the page.</p>
+            <p className="text-muted">Supply needs from organizations update automatically here.</p>
+            {loading && <p role="status">Loading supply requests...</p>}
+            {error && <p role="alert" className="text-danger">{error}</p>}
                 <Table responsive striped className="align-middle mb-0">
                     <thead><tr>
                         <th>Supply needed</th><th>Quantity</th><th>Urgency</th>
@@ -25,10 +52,10 @@ export default function SupplyRequestsTable({ title = "NGO supply requests" }) {
                                     {request.urgency === "high" ? "High" : request.urgency === "medium" ? "Medium" : "Low"}
                                 </Badge></td>
                                 <td>{request.status === "pending" ? "Pending" : request.status}</td>
-                                <td>{request.createdAt.toLocaleDateString()}</td>
+                                <td>{request.createdAt?.toLocaleDateString() ?? "—"}</td>
                             </tr>
                         ))}
-                        {requests.length === 0 && <tr><td colSpan={5} className="text-muted text-center py-3">No supply requests yet.</td></tr>}
+                        {!loading && !error && requests.length === 0 && <tr><td colSpan={5} className="text-muted text-center py-3">No supply requests yet.</td></tr>}
                     </tbody>
                 </Table>
         </section>

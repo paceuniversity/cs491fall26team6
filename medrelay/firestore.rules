@@ -260,7 +260,7 @@ service cloud.firestore {
 
     // Supply requests: what an NGO coordinator asks for on the NGO page.
     //  Each saved request must carry createdBy, the user ID of the person who posted it.
-    match /supplyRequests/{requestId} {
+    match /request/{requestId} {
       // The fields the request form fills in, with the right types.
       // Used by both create and update.
       function isValidRequest(data) {

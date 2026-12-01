@@ -8,7 +8,6 @@ import VerifyEmail from "./components/auth/verify";
 import { useAuth } from "./contexts/authContext/useAuth";
 import { useIsAdmin } from "./contexts/authContext/useIsAdmin";
 import { doSignOut } from "./firebase/auth";
-
 import logo from "./assets/MedRelay.png";
 import Admin from "./components/admin";
 import DisasterMap from "./components/DisasterMap";

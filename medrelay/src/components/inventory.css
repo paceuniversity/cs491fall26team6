@@ -35,3 +35,18 @@
 .inventory_sort:hover {
     text-decoration: underline;
 }
+
+/* Requested supplies remain distinct from the donor's stock controls. */
+.inventory_page .supply_requests_section {
+    border-top: 4px solid #588b88 !important;
+    box-shadow: 0 8px 24px -16px rgb(36 63 75 / 25%);
+}
+
+.inventory_page .supply_requests_section h2 {
+    color: #243f4b;
+}
+
+.inventory_page .supply_requests_section td:first-child {
+    white-space: normal;
+    min-width: 150px;
+}
