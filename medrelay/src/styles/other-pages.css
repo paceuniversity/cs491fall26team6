@@ -1,0 +1,86 @@
+/* Presentation only: keep feature logic in page components.
+   Scope every rule to a named page or card so NGO and Volunteer are unaffected.
+   These classes are the styling hooks; preserve them when changing page markup.
+   Avoid selectors based on child order, data values, or feature state. */
+
+#root :is(.inventory_page, .people_container, .admin_container) {
+  margin-block: 28px;
+  padding: clamp(20px, 3vw, 36px);
+  border: 1px solid #c6d8ed;
+  border-radius: 22px;
+  background: var(--glass-surface);
+  box-shadow: var(--shadow);
+}
+
+#root :is(.login_card, .signup_card, .verify_card, .profile_card, .verification_card) {
+  border-top: 4px solid #7ca9df;
+}
+
+#root :is(.login_card, .signup_card, .verify_card, .profile_card, .verification_card, .admin_row) .card-body {
+  padding: clamp(20px, 3vw, 32px);
+}
+
+#root :is(.login_title, .signup_title, .verify_title, .profile_title,
+  .verification_title, .people_title, .admin_title, .inventory_title) {
+  color: #153b64;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  margin-bottom: 24px;
+}
+
+#root :is(.login_card, .signup_card, .verify_card, .profile_card, .verification_card) .form-label {
+  color: #334e6e;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+#root .home {
+  padding: clamp(32px, 6vw, 72px) clamp(20px, 5vw, 64px);
+  background: linear-gradient(135deg, rgb(250 253 255 / 92%), rgb(214 233 255 / 85%));
+  border-top: 4px solid #7ca9df;
+}
+#root .home h1 {
+  max-width: 800px;
+  margin: 0 auto 20px;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.15;
+}
+#root .home h2 { color: #42678f; font-size: clamp(1.1rem, 2vw, 1.4rem); line-height: 1.5; }
+#root .home h3 { margin: 36px 0 16px; font-size: 1.25rem; }
+#root .home p { max-width: 680px; margin-inline: auto; line-height: 1.8; }
+
+#root .people_container .list-group-item { padding: 18px 20px; }
+#root .people_name { color: #153b64; margin-bottom: 4px; }
+#root .people_details { color: #536b85; line-height: 1.6; }
+
+#root .profile_details {
+  padding: 20px;
+  border: 1px solid #d5e3f3;
+  border-radius: 12px;
+  background: rgb(229 240 255 / 55%);
+}
+#root .profile_details dt { color: #536b85; font-size: 0.8rem; margin-bottom: 4px; }
+#root .profile_details dd { color: #153b64; }
+
+#root .inventory_page .table-responsive { border: 1px solid #d0dff0; border-radius: 12px; }
+#root .inventory_page .table { margin-bottom: 0; }
+#root .inventory_page :is(th, td) { padding: 14px 16px; }
+#root .inventory_page .inventory_count { font-size: clamp(1.6rem, 3vw, 2rem); color: #205c9e; }
+#root .inventory_page .supply_requests_section { border-top-color: #7ca9df !important; }
+
+#root .disaster-map h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin-top: 0; }
+#root .disaster-map-description { max-width: 800px; color: #536b85; line-height: 1.7; }
+#root .disaster-map-controls { padding: 16px; background: rgb(224 237 253 / 65%); border-radius: 12px; }
+#root .disaster-map-frame { border-color: #b8cee7; }
+
+#root .admin_organization { color: #153b64; }
+#root .admin_details { color: #536b85; line-height: 1.6; }
+#root :is(.admin_documents, .verification_documents) { line-height: 1.8; }
+
+@supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  #root :is(.inventory_page, .people_container, .admin_container) {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}

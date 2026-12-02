@@ -1,10 +1,11 @@
 import { useEffect, useId, useState } from "react";
 import { useAuth } from "../contexts/authContext/useAuth";
-import { Badge, Table } from "react-bootstrap";
+import { Badge, Button, Table } from "react-bootstrap";
 import { subscribeToSupplyRequests } from "./supplyRequestsStore";
 import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
 
-export default function SupplyRequestsTable({ title = "NGO supply requests" }) {
+export default function SupplyRequestsTable({ title = "NGO supply requests", onEdit, onUndo, busy = false }) {
+    const showActions = Boolean(onEdit || onUndo);
     const { currentUser } = useAuth();
     const headingId = useId();
     const uid = currentUser?.uid;
@@ -33,14 +34,14 @@ export default function SupplyRequestsTable({ title = "NGO supply requests" }) {
     return (
         <section aria-labelledby={headingId} className="supply_requests_section my-4 p-3 bg-white border rounded text-start">
             <h2 id={headingId} className="h4">{title}</h2>
-            <p className="text-muted">Requests appear in urgency order, with high urgency first.</p>
-            <p className="text-muted">Supply needs from organizations update automatically here.</p>
+            <p className="text-muted">Most urgent first.</p>
             {loading && <p role="status">Loading supply requests...</p>}
             {error && <p role="alert" className="text-danger">{error}</p>}
                 <Table responsive striped className="align-middle mb-0">
                     <thead><tr>
                         <th>Supply needed</th><th>Quantity</th><th>Urgency</th>
                         <th>Status</th><th>Submitted</th>
+                        {showActions && <th>Actions</th>}
                     </tr></thead>
                     <tbody>
                         {requests.map((request) => (
@@ -53,9 +54,17 @@ export default function SupplyRequestsTable({ title = "NGO supply requests" }) {
                                 </Badge></td>
                                 <td>{request.status === "pending" ? "Pending" : request.status}</td>
                                 <td>{request.createdAt?.toLocaleDateString() ?? "—"}</td>
+                                {showActions && <td>
+                                    {request.createdBy === uid && <div className="d-flex gap-2">
+                                        {onEdit && <Button size="sm" variant="outline-primary" disabled={busy}
+                                            onClick={() => onEdit(request)} aria-label={`Edit request for ${request.name}`}>Edit</Button>}
+                                        {onUndo && <Button size="sm" variant="outline-danger" disabled={busy}
+                                            onClick={() => onUndo(request)} aria-label={`Undo request for ${request.name}`}>Undo</Button>}
+                                    </div>}
+                                </td>}
                             </tr>
                         ))}
-                        {!loading && !error && requests.length === 0 && <tr><td colSpan={5} className="text-muted text-center py-3">No supply requests yet.</td></tr>}
+                        {!loading && !error && requests.length === 0 && <tr><td colSpan={showActions ? 6 : 5} className="text-muted text-center py-3">No supply requests yet.</td></tr>}
                     </tbody>
                 </Table>
         </section>

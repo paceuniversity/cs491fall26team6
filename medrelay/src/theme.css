@@ -1,0 +1,171 @@
+/* Shared blue glass surfaces, loaded after page styles. */
+:root {
+  --text: #334e6e;
+  --text-h: #153b64;
+  --bg: #edf4fc;
+  --border: #c6d8ed;
+  --accent: #2464ad;
+  --accent-bg: rgb(36 100 173 / 10%);
+  --accent-border: rgb(36 100 173 / 30%);
+  --bs-body-color: var(--text);
+  --bs-body-bg: var(--bg);
+  --bs-border-color: var(--border);
+  --bs-primary: #2464ad;
+  --bs-primary-rgb: 36, 100, 173;
+  --bs-link-color: #205c9e;
+  --bs-link-color-rgb: 32, 92, 158;
+  --bs-link-hover-color: #153f70;
+  --bs-link-hover-color-rgb: 21, 63, 112;
+  --bs-secondary-color: #536b85;
+  --glass-surface: #f4f8ff;
+  --shadow: 0 16px 40px -24px rgb(28 67 117 / 30%), inset 0 1px 0 #fff;
+}
+
+body {
+  background: radial-gradient(ellipse at 5% 5%, #c3dcf8, transparent 48%),
+    radial-gradient(ellipse at 95% 35%, #d3e4fb, transparent 50%),
+    linear-gradient(160deg, #eef5ff, #e7f0fb 65%, #f4f8ff);
+  color: var(--text);
+}
+
+.app-content { padding-bottom: 40px; }
+
+#root :is(.card, .ngo_region, .ngo_filters, .supply_item,
+  .supply_requests_section, .volunteer-signup-header, .volunteer-records,
+  .volunteer-signup-state, .volunteer-content, .home, .disaster-map) {
+  background: var(--glass-surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+
+/* Override Bootstrap's white utility only on the request panel. */
+#root .supply_requests_section.bg-white { background: var(--glass-surface) !important; }
+
+#root :is(.home, .volunteer-content, .disaster-map) {
+  margin-block: 28px;
+  padding: clamp(20px, 3vw, 36px);
+}
+
+#root .card-header,
+#root .card-footer { background-color: rgb(225 237 253 / 55%); }
+
+#root .ngo_container {
+  --ngo-ink: #233f60;
+  --ngo-muted: #536b85;
+  --ngo-accent: #2464ad;
+  --ngo-border: #c6d8ed;
+  background: transparent;
+}
+
+#root .ngo_container::before {
+  background-image: linear-gradient(110deg, rgb(226 239 255 / 94%), rgb(226 239 255 / 85%)), var(--ngo-image);
+  animation: none;
+}
+
+#root .ngo_container::after { background: radial-gradient(circle, rgb(87 151 230 / 20%), transparent 68%); }
+#root .ngo_region { border-top: 3px solid #7ca9df; }
+#root .supply_item { border-left: 3px solid #7ca9df; }
+
+#root .list-group {
+  --bs-list-group-bg: var(--glass-surface);
+  --bs-list-group-color: var(--text);
+  --bs-list-group-border-color: var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+#root .table {
+  --bs-table-color: #233f60;
+  --bs-table-bg: rgb(250 253 255 / 75%);
+  --bs-table-border-color: #d0dff0;
+  --bs-table-striped-bg: rgb(220 235 253 / 55%);
+  --bs-table-striped-color: #233f60;
+  --bs-table-hover-bg: #e4effc;
+  --bs-table-hover-color: #153b64;
+}
+#root .table thead { --bs-table-bg: #dceafb; }
+
+:is(#root, .modal) :is(.form-control, .form-select) {
+  background-color: rgb(255 255 255 / 90%);
+  border-color: #b8cee7;
+  border-radius: 10px;
+  color: #233f60;
+}
+:is(#root, .modal) :is(.form-control, .form-select):focus {
+  border-color: #4b87cd;
+  box-shadow: 0 0 0 3px rgb(36 100 173 / 16%);
+}
+:is(#root, .modal) :is(.form-control, .form-select):disabled {
+  background-color: #e6edf6;
+  color: #62768d;
+}
+
+:is(#root, .modal) .btn { border-radius: 10px; font-weight: 600; }
+:is(#root, .modal) .btn-primary {
+  --bs-btn-bg: #2464ad;
+  --bs-btn-border-color: #2464ad;
+  --bs-btn-hover-bg: #1a4f8c;
+  --bs-btn-hover-border-color: #1a4f8c;
+  --bs-btn-active-bg: #153f70;
+  --bs-btn-active-border-color: #153f70;
+  --bs-btn-disabled-bg: #2464ad;
+  --bs-btn-disabled-border-color: #2464ad;
+  --bs-btn-focus-shadow-rgb: 36, 100, 173;
+  box-shadow: 0 4px 12px rgb(36 100 173 / 15%);
+}
+:is(#root, .modal) .btn-outline-primary {
+  --bs-btn-color: #205c9e;
+  --bs-btn-border-color: #6d97c9;
+  --bs-btn-hover-bg: #2464ad;
+  --bs-btn-hover-border-color: #2464ad;
+  --bs-btn-active-bg: #1a4f8c;
+  --bs-btn-active-border-color: #1a4f8c;
+  --bs-btn-focus-shadow-rgb: 36, 100, 173;
+}
+
+.modal-content {
+  background: var(--glass-surface);
+  border: 1px solid #c6d8ed;
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgb(17 51 92 / 25%);
+}
+.dropdown-menu {
+  --bs-dropdown-bg: #f5f9ff;
+  --bs-dropdown-link-hover-bg: #e0edfc;
+  --bs-dropdown-link-active-bg: #2464ad;
+  --bs-dropdown-border-color: #c6d8ed;
+  box-shadow: var(--shadow);
+}
+.pagination {
+  --bs-pagination-bg: #f5f9ff;
+  --bs-pagination-border-color: #c6d8ed;
+  --bs-pagination-active-bg: #2464ad;
+  --bs-pagination-active-border-color: #2464ad;
+}
+
+@supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  :root { --glass-surface: rgb(247 251 255 / 82%); }
+  #root :is(.card, .ngo_region, .volunteer-signup-header, .volunteer-records,
+    .volunteer-content, .home, .disaster-map), .modal-content {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+
+/* Search results stay compact; expand a row for its details. */
+#root .ngo_container .supply_item {
+  margin-bottom: 8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  box-shadow: none;
+  animation: none;
+}
+#root .ngo_container .supply_item summary {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+#root .ngo_container .supply_item:hover {
+  transform: none;
+  background: #edf5ff;
+}
