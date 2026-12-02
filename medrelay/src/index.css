@@ -37,11 +37,10 @@ body {
 }
 
 #root {
-  width: 1126px;
+  width: 100%;
   max-width: 100%;
   margin: 0 auto;
   text-align: center;
-  border-inline: 1px solid var(--border);
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -90,4 +89,64 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+}
+
+/* Allow nested Bootstrap grids and cards to shrink with their viewport. */
+#root .row > *,
+#root .card,
+#root .card-body {
+  min-width: 0;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.profile_details,
+.alert {
+  overflow-wrap: anywhere;
+}
+
+.table-responsive {
+  max-width: 100%;
+}
+
+@media (max-width: 575.98px) {
+  #root h1 {
+    font-size: clamp(1.75rem, 7vw, 2.25rem);
+    overflow-wrap: anywhere;
+  }
+
+  #root .ngo_container {
+    padding: 24px 12px;
+  }
+
+  #root .ngo_region,
+  #root .ngo_filters,
+  #root .ngo_container .supply_item,
+  #root .volunteer-records {
+    padding: 16px 12px;
+  }
+
+  #root .login_container,
+  #root .signup_container,
+  #root .verify_container,
+  #root .profile_container,
+  #root .verification_container,
+  #root .people_container,
+  #root .admin_container {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  #root .btn,
+  #root .form-control,
+  #root .form-select {
+    min-height: 44px;
+  }
+
+  #root .btn {
+    white-space: normal;
+  }
 }

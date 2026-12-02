@@ -158,7 +158,7 @@ function Ngo() {
                                             <option value="low">Low</option>
                                         </Form.Select>
                                     </Form.Group>
-                                    <div className="d-flex gap-2">
+                                    <div className="d-flex flex-wrap gap-2">
                                         <Button type="submit">{submitting ? "Submitting..." : "Submit request"}</Button>
                                         <Button type="button" variant="outline-secondary" onClick={() => { setShowRequest(false); setRequestError(""); }}>Cancel</Button>
                                     </div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, Container, Nav, Navbar } from "react-bootstrap";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
@@ -24,6 +24,8 @@ import VolunteerSignup from "./components/VolunteerSignup";
 function App() {
 const { userLoggedIn, emailVerified } = useAuth();
 const { isAdmin } = useIsAdmin();
+const [menuExpanded, setMenuExpanded] = useState(false);
+const menuToggleRef = useRef(null);
 const [signOutError, setSignOutError] = useState("");
 const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -58,9 +60,17 @@ return <VerifyEmail />;
 
 return (
 <BrowserRouter>
-    <Navbar bg="light" expand="lg">
+    <Navbar bg="light" expand="xl" className="app-navbar"
+        expanded={menuExpanded} onToggle={setMenuExpanded}
+        onKeyDown={(event) => {
+            if (event.key === "Escape" && menuExpanded) {
+                setMenuExpanded(false);
+                menuToggleRef.current?.focus();
+            }
+        }}
+    >
     <Container>
-        <Navbar.Brand as={Link} to="/">
+        <Navbar.Brand as={Link} to="/" onClick={() => setMenuExpanded(false)}>
         <img
             src={logo}
             alt="MedRelay Logo"
@@ -68,23 +78,27 @@ return (
         />
         <span>MedRelay</span>
         </Navbar.Brand>
-        <Nav>
-        <Nav.Link as={Link} to="/">Home</Nav.Link>
-        <Nav.Link as={Link} to="/ngo">NGO</Nav.Link>
-        <Nav.Link as={Link} to="/volunteer">Volunteer</Nav.Link>
-        <Nav.Link as={Link} to="/inventory">Donate</Nav.Link>
-        <Nav.Link as={Link} to="/map">Map</Nav.Link>
-        <Nav.Link as={Link} to="/people">People</Nav.Link>
-        <Nav.Link as={Link} to="/profile">Profile</Nav.Link>
-        {isAdmin && <Nav.Link as={Link} to="/admin">Admin</Nav.Link>}
+        <Navbar.Toggle ref={menuToggleRef} aria-controls="main-navigation"
+            aria-label={menuExpanded ? "Close navigation menu" : "Open navigation menu"} />
+        <Navbar.Collapse id="main-navigation">
+        <Nav className="ms-auto" onSelect={() => setMenuExpanded(false)}>
+        <Nav.Link as={Link} eventKey="/" to="/">Home</Nav.Link>
+        <Nav.Link as={Link} eventKey="/ngo" to="/ngo">NGO</Nav.Link>
+        <Nav.Link as={Link} eventKey="/volunteer" to="/volunteer">Volunteer</Nav.Link>
+        <Nav.Link as={Link} eventKey="/inventory" to="/inventory">Donate</Nav.Link>
+        <Nav.Link as={Link} eventKey="/map" to="/map">Map</Nav.Link>
+        <Nav.Link as={Link} eventKey="/people" to="/people">People</Nav.Link>
+        <Nav.Link as={Link} eventKey="/profile" to="/profile">Profile</Nav.Link>
+        {isAdmin && <Nav.Link as={Link} eventKey="/admin" to="/admin">Admin</Nav.Link>}
         <Button onClick={handleSignOut} disabled={isSigningOut}>
             {isSigningOut ? "Signing out..." : "Sign out"}
         </Button>
         </Nav>
+        </Navbar.Collapse>
     </Container>
     </Navbar>
 
-    <Container>
+    <Container as="main" className="app-content">
     {signOutError && <p role="alert" className="text-danger">{signOutError}</p>}
     <Routes>
         <Route path="/" element={<Home />} />
