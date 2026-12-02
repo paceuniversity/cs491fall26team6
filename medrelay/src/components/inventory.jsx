@@ -247,7 +247,7 @@ export default function Inventory() {
                         onChange={(event) => table.setGlobalFilter(event.target.value)}
                     />
                 </Col>
-                <Col xs={6} md={3}>
+                <Col xs={12} sm={6} md={3}>
                     <Form.Select
                         aria-label="Filter by type"
                         value={typeColumn.getFilterValue() ?? ''}
@@ -259,7 +259,7 @@ export default function Inventory() {
                         ))}
                     </Form.Select>
                 </Col>
-                <Col xs={6} md={3}>
+                <Col xs={12} sm={6} md={3}>
                     <Form.Select
                         aria-label="Filter by status"
                         value={statusColumn.getFilterValue() ?? ''}
@@ -344,7 +344,7 @@ export default function Inventory() {
                 </tbody>
             </Table>
 
-            <div className="d-flex justify-content-between align-items-center">
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <span className="text-muted">
                     Showing {rows.length} of {filteredCount} {filteredCount === 1 ? 'item' : 'items'}
                 </span>

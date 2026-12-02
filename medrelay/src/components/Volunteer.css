@@ -4,3 +4,31 @@
     text-align: center;
     margin-top: 20px;
 }
+.volunteer-container {
+    padding-bottom: 32px;
+}
+
+.volunteer-content {
+    display: flex;
+    gap: 20px;
+    max-width: 760px;
+    margin-inline: auto;
+}
+
+.volunteer-image {
+    width: min(100%, 420px);
+    height: auto;
+    border-radius: 12px;
+}
+
+.volunteer-content .dropdown {
+    max-width: 100%;
+}
+
+.volunteer-content .dropdown-menu {
+    max-width: calc(100vw - 48px);
+}
+
+.volunteer-content .dropdown-item {
+    white-space: normal;
+}

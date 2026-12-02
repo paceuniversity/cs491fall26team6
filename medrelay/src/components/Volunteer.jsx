@@ -23,7 +23,7 @@ return(
     <div className="volunteer-content">
                     <h2>Join our team of dedicated volunteers!</h2>
                     <p>As a volunteer, you will have the opportunity to make a real difference in your community. Whether it's helping with logistics, providing support to those in need, or spreading awareness about our mission, your contribution is invaluable.</p>
-                    <img src={image} width = "30%" alt="Volunteer" className="volunteer-image" />
+                    <img src={image} alt="Volunteer" className="volunteer-image" />
 {/*Copy Components Code from the React Bootstrap*/}
     <Dropdown
         onSelect={(type) =>

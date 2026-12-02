@@ -16,3 +16,74 @@
     text-decoration: none;
 }
 
+
+.app-navbar .navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 16px;
+}
+
+.app-navbar .navbar-nav {
+    gap: 4px;
+}
+
+.app-navbar .nav-link,
+.app-navbar .navbar-toggler,
+.app-navbar .btn {
+    min-height: 44px;
+}
+
+.app-navbar .navbar-toggler:focus-visible {
+    outline: 3px solid #21618c;
+    outline-offset: 3px;
+}
+
+.app-content {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 1199.98px) {
+    .app-navbar .navbar-collapse {
+        border-top: 1px solid var(--border);
+        margin-top: 12px;
+        padding-block: 12px;
+    }
+
+    .app-navbar .navbar-nav {
+        align-items: stretch;
+        text-align: left;
+        gap: 4px;
+    }
+
+    .app-navbar .nav-link {
+        padding: 10px 12px;
+        border-radius: 6px;
+    }
+
+    .app-navbar .nav-link:hover,
+    .app-navbar .nav-link:focus-visible {
+        background: #e8f0f5;
+    }
+
+    .app-navbar .btn {
+        margin-top: 8px;
+    }
+}
+
+@media (min-width: 1200px) {
+    .app-navbar .navbar-nav {
+        align-items: center;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .app-navbar .navbar-brand {
+        font-size: 20px;
+    }
+
+    .app-navbar .logo {
+        height: 40px;
+    }
+}
