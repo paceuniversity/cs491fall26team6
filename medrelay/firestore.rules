@@ -319,25 +319,46 @@ service cloud.firestore {
       // Any verified user can view requests.
       allow read: if isVerifiedUser();
 
-      // Only a verified organization can post a request, and only under its
-      // own user ID. That means an administrator has approved the
-      // organization's documents, which is more than a verified email.
+      function isVerifiedNgo() {
+        let profile = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+        return profile.get('verificationStatus', '') == 'verified'
+            && profile.get('accountType', '') == 'ngo';
+      }
+
+      // A request starts pending, without receipt metadata.
       allow create: if isVerifiedUser()
+                    && request.resource.data.keys().hasOnly(
+                         ['name', 'quantity', 'urgency', 'status', 'createdBy', 'createdAt'])
                     && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.createdAt == request.time
                     && isValidRequest(request.resource.data)
                     && get(/databases/$(database)/documents/users/$(request.auth.uid))
                          .data.get('verificationStatus', '') == 'verified';
 
-      // Only the user who posted a request can edit it. They cannot hand it
-      // over to another user, and the edited request must still be valid.
+      // Ordinary edits cannot change status, ownership or receipt metadata.
       allow update: if isVerifiedUser()
                     && resource.data.createdBy == request.auth.uid
-                    && request.resource.data.createdBy == request.auth.uid
+                    && resource.data.status == 'pending'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['name', 'quantity', 'urgency'])
                     && isValidRequest(request.resource.data);
 
-      // Only the user who posted a request can delete it.
+      // Receipt is a one-way transition by the verified NGO that requested it.
+      allow update: if isVerifiedUser()
+                    && isVerifiedNgo()
+                    && resource.data.createdBy == request.auth.uid
+                    && resource.data.status == 'pending'
+                    && request.resource.data.status == 'completed'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['status', 'confirmedBy', 'confirmedAt'])
+                    && request.resource.data.confirmedBy == request.auth.uid
+                    && request.resource.data.confirmedAt == request.time;
+
+      // Keep completed receipts in the shared history.
       allow delete: if isVerifiedUser()
-                    && resource.data.createdBy == request.auth.uid;
+                    && resource.data.createdBy == request.auth.uid
+                    && resource.data.status == 'pending';
     }
   }
 }

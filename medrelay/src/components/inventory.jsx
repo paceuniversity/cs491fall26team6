@@ -23,6 +23,9 @@ import { Badge, Card, Col, Container, Form, Pagination, Row, Table, Button } fro
 import AddSupplyModal from './AddSupplyModal';
 import SupplyRequestsTable from './SupplyRequestsTable';
 import RemoveSupplyModal from './RemoveSupplyModal';
+import TransferSupplyModal from './TransferSupplyModal';
+import TransferHistory from './TransferHistory';
+import { getAllTransfers, recordTransfer } from '../firebase/transfers';
 
 const features = tableFeatures({
     columnFilteringFeature,
@@ -144,6 +147,11 @@ export default function Inventory() {
     const [supplyToRemove, setSupplyToRemove] = useState(null);
     //the item being edited, or null when the edit modal is closed
     const [supplyToEdit, setSupplyToEdit] = useState(null);
+    //the item being sent to another organization, or null when the transfer modal is closed
+    const [supplyToTransfer, setSupplyToTransfer] = useState(null);
+    const [transfers, setTransfers] = useState([]);
+    const [transfersLoading, setTransfersLoading] = useState(true);
+    const [transfersError, setTransfersError] = useState('');
     const { currentUser } = useAuth();
 
     //only the user who added an item may edit or remove it (matches the Firestore rules)
@@ -165,6 +173,33 @@ export default function Inventory() {
         await removeSupply(supply.id);
         setInventory((items) => items.filter((item) => item.id !== supply.id));
     };
+
+    const handleTransfer = async (details) => {
+        const { remaining, ...transfer } = await recordTransfer(details);
+        setInventory((items) => items.map((item) =>
+            item.id === details.supply.id ? { ...item, count: remaining } : item));
+        setTransfers((list) => [transfer, ...list]);
+    };
+
+    useEffect(() => {
+        let active = true;
+
+        getAllTransfers()
+            .then((list) => {
+                if (active) setTransfers(list);
+            })
+            .catch((err) => {
+                console.error('Error fetching transfers:', err);
+                if (active) setTransfersError('Unable to load transfer history.');
+            })
+            .finally(() => {
+                if (active) setTransfersLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, []);
 
     useEffect(() => {
         let active = true;
@@ -314,6 +349,15 @@ export default function Inventory() {
                                 {canManage(row.original) && (
                                     <div className="d-inline-flex gap-2">
                                         <Button
+                                            variant="outline-success"
+                                            size="sm"
+                                            aria-label={`Send ${row.original.name} to another organization`}
+                                            disabled={row.original.count === 0}
+                                            onClick={() => setSupplyToTransfer(row.original)}
+                                        >
+                                            Send
+                                        </Button>
+                                        <Button
                                             variant="outline-primary"
                                             size="sm"
                                             aria-label={`Edit ${row.original.name}`}
@@ -361,6 +405,13 @@ export default function Inventory() {
                 </Pagination>
             </div>
 
+            <TransferHistory
+                transfers={transfers}
+                loading={transfersLoading}
+                error={transfersError}
+                currentUid={currentUser?.uid}
+            />
+
             <AddSupplyModal
                 show={showAddModal}
                 onHide={() => setShowAddModal(false)}
@@ -381,6 +432,14 @@ export default function Inventory() {
                 onHide={() => setSupplyToRemove(null)}
                 onRemove={handleRemove}
                 supply={supplyToRemove}
+            />
+
+            <TransferSupplyModal
+                show={supplyToTransfer !== null}
+                onHide={() => setSupplyToTransfer(null)}
+                onTransfer={handleTransfer}
+                supply={supplyToTransfer}
+                currentUid={currentUser?.uid}
             />
         </Container>
     );
