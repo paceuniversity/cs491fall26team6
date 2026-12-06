@@ -1,18 +1,19 @@
 import { collection, getDocs, getFirestore } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Button, Col, Container, Form, Row } from "react-bootstrap";
-import { createSupplyRequest } from "./supplyRequestsStore";
-import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
-import SupplyRequestsTable from "./SupplyRequestsTable";
-import VerifiedOrganizationOnly from "./verification/VerifiedOrganizationOnly";
 import image from "../assets/ngo-community.png";
 import { app } from "../firebase/firebase";
 import "./ngo.css";
 import { filterSupplies } from "./supplyFilters.jsx";
+import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
+import { createSupplyRequest, undoSupplyRequest, updateSupplyRequest } from "./supplyRequestsStore";
+import SupplyRequestsTable from "./SupplyRequestsTable";
+import VerifiedOrganizationOnly from "./verification/VerifiedOrganizationOnly";
 const db = getFirestore(app);
 
 function Ngo() {
     const [search, setSearch] = useState("");
+    const [browseAll, setBrowseAll] = useState(false);
     const [supplies, setSupplies] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -29,6 +30,37 @@ function Ngo() {
     const [submitting, setSubmitting] = useState(false);
     const [requestError, setRequestError] = useState("");
     const [requestSuccess, setRequestSuccess] = useState("");
+    const [editingRequestId, setEditingRequestId] = useState(null);
+
+    function openRequest(request = null) {
+        setEditingRequestId(request?.id ?? null);
+        setRequestName(request?.name ?? "");
+        setRequestQuantity(request ? String(request.quantity) : "");
+        setRequestUrgency(request?.urgency ?? "medium");
+        setRequestError("");
+        setRequestSuccess("");
+        setShowRequest(true);
+    }
+
+    async function undoRequest(request) {
+        if (submitting || !window.confirm(`Remove your request for ${request.name}?`)) return;
+        setSubmitting(true);
+        setRequestError("");
+        setRequestSuccess("");
+        try {
+            await undoSupplyRequest(request.id);
+            if (editingRequestId === request.id) {
+                setShowRequest(false);
+                setEditingRequestId(null);
+            }
+            setRequestSuccess("Request removed.");
+        } catch (error) {
+            console.error("Unable to undo supply request:", error);
+            setRequestError(getSupplyRequestErrorMessage(error, "undo"));
+        } finally {
+            setSubmitting(false);
+        }
+    }
 
     async function submitRequest(event) {
         event.preventDefault();
@@ -42,15 +74,20 @@ function Ngo() {
         }
         setSubmitting(true);
         try {
-            await createSupplyRequest({ name: requestName, quantity, urgency: requestUrgency });
+            const values = { name: requestName, quantity, urgency: requestUrgency };
+            if (editingRequestId) await updateSupplyRequest(editingRequestId, values);
+            else await createSupplyRequest(values);
             setRequestName("");
             setRequestQuantity("");
             setRequestUrgency("medium");
             setShowRequest(false);
-            setRequestSuccess("Request submitted. Donors can now see the supplies you need.");
+            setRequestSuccess(editingRequestId
+                ? "Request updated."
+                : "Request submitted.");
+            setEditingRequestId(null);
         } catch (error) {
             console.error("Unable to write to Firestore collection request:", error);
-            setRequestError(getSupplyRequestErrorMessage(error));
+            setRequestError(getSupplyRequestErrorMessage(error, editingRequestId ? "edit" : "submit"));
         } finally {
             setSubmitting(false);
         }
@@ -85,11 +122,13 @@ function Ngo() {
     const types = [...new Set(supplies.map((supply) => supply.type)
         .filter((value) => typeof value === "string" && value.trim()))].sort();
     const matches = filterSupplies(supplies, { search, type, minQuantity, maxDistance, origin });
+    const hasFilters = Boolean(search.trim() || type || minQuantity || maxDistance);
+    const showResults = hasFilters || browseAll;
 
     function useLocation() {
         setLocationError("");
         if (!navigator.geolocation) {
-            setLocationError("Your browser does not support location. You can still filter by type and quantity.");
+            setLocationError("Location is unavailable in this browser.");
             return;
         }
         setLocating(true);
@@ -100,7 +139,7 @@ function Ngo() {
             },
             (error) => {
                 setLocationError(error.code === 1
-                    ? "Location access was denied. Allow location access in your browser and try again."
+                    ? "Allow location access in your browser to search nearby."
                     : "Unable to get your location. Please try again.");
                 setLocating(false);
             },
@@ -109,6 +148,7 @@ function Ngo() {
     }
 
     function clearFilters() {
+        setBrowseAll(false);
         setSearch("");
         setType("");
         setMinQuantity("");
@@ -119,26 +159,33 @@ function Ngo() {
         <Container className="ngo_container" style={{ "--ngo-image": `url(${image})` }}>
             <Row className="align-items-center">
                 <Col xs={12} className="text-start ngo_content">
-                    <h1 className="ngo_font">NGO supplies search portal</h1>
-                    <h2 className="ngo_intro">
-                        How can we help you to support medical supplies?
-                    </h2>
+                    <header className="ngo_dashboard_header">
+                        <span className="ngo_workspace_label">NGO workspace</span>
+                        <h1 className="ngo_font">Supplies & requests</h1>
+                        <p>Find supplies. Share what you need.</p>
+                        <div className="ngo_overview" aria-label="Inventory overview">
+                            <div><strong>{loading || error ? "—" : supplies.length}</strong><span>Supply listings</span></div>
+                            <div><strong>{loading || error ? "—" : types.length}</strong><span>Supply types</span></div>
+                            <a href="#ngo-search-heading">Find supplies <span aria-hidden="true">↗</span></a>
+                        </div>
+                    </header>
+    
                     <section className="ngo_region ngo_request_region" aria-labelledby="ngo-request-heading">
                         <header className="ngo_region_header">
+                            <span className="ngo_section_icon" aria-hidden="true">＋</span>
                             <h2 id="ngo-request-heading">Request supplies</h2>
-                            <p>Tell us what your organization needs and view submitted requests.</p>
                         </header>
                         {/* Only a verified organization gets this button. Without it the request form below cannot be opened. */}
                         <VerifiedOrganizationOnly>
-                            <Button className="mb-3" variant="primary" onClick={() => { setShowRequest(true); setRequestSuccess(""); }}>
-                                Request a supply
+                            <Button className="mb-3" variant="primary" disabled={submitting} onClick={() => openRequest()}>
+                                New request
                             </Button>
                         </VerifiedOrganizationOnly>
                         {requestSuccess && <p role="status" className="text-success">{requestSuccess}</p>}
                         {requestError && <p role="alert" className="text-danger">{requestError}</p>}
                         {showRequest && (
                             <Form onSubmit={submitRequest} className="p-3 mb-3 bg-white border rounded">
-                                <h3 className="h5">Request needed stock</h3>
+                                <h3 className="h5">{editingRequestId ? "Edit supply request" : "New supply request"}</h3>
                                 <fieldset disabled={submitting}>
                                     <Form.Group controlId="request-name" className="mb-3">
                                         <Form.Label>Supply needed</Form.Label>
@@ -146,12 +193,12 @@ function Ngo() {
                                             value={requestName} onChange={(event) => setRequestName(event.target.value)} />
                                     </Form.Group>
                                     <Form.Group controlId="request-quantity" className="mb-3">
-                                        <Form.Label>Quantity needed</Form.Label>
+                                        <Form.Label>Quantity</Form.Label>
                                         <Form.Control required type="number" min="1" step="1" max={Number.MAX_SAFE_INTEGER}
                                             value={requestQuantity} onChange={(event) => setRequestQuantity(event.target.value)} />
                                     </Form.Group>
                                     <Form.Group controlId="request-urgency" className="mb-3">
-                                        <Form.Label>Urgency level</Form.Label>
+                                        <Form.Label>Urgency</Form.Label>
                                         <Form.Select value={requestUrgency} onChange={(event) => setRequestUrgency(event.target.value)}>
                                             <option value="high">High</option>
                                             <option value="medium">Medium</option>
@@ -159,19 +206,21 @@ function Ngo() {
                                         </Form.Select>
                                     </Form.Group>
                                     <div className="d-flex flex-wrap gap-2">
-                                        <Button type="submit">{submitting ? "Submitting..." : "Submit request"}</Button>
+                                        <Button type="submit">{submitting ? "Saving..." : editingRequestId ? "Save changes" : "Submit request"}</Button>
                                         <Button type="button" variant="outline-secondary" onClick={() => { setShowRequest(false); setRequestError(""); }}>Cancel</Button>
                                     </div>
                                 </fieldset>
                             </Form>
                         )}
-                        <SupplyRequestsTable title="Submitted supply requests" />
+                        <SupplyRequestsTable title="Supply requests" onEdit={openRequest} onUndo={undoRequest} busy={submitting} />
                     </section>
 
                     <section className="ngo_region ngo_search_region" aria-labelledby="ngo-search-heading">
                         <header className="ngo_region_header">
-                            <h2 id="ngo-search-heading">Search existing supplies</h2>
-                            <p>Browse available stock by supply type, quantity, and distance.</p>
+                            <span className="ngo_section_icon" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" /></svg>
+                            </span>
+                            <h2 id="ngo-search-heading" tabIndex={-1}>Available supplies</h2>
                         </header>
                         <Form.Control
                             type="search"
@@ -181,7 +230,8 @@ function Ngo() {
                             onChange={(event) => setSearch(event.target.value)}
                         />
 
-                        <div className="ngo_filters">
+                        <details className="ngo_filters ngo_filter_disclosure">
+                            <summary>Filters <span>{type || minQuantity || maxDistance ? "Applied" : "Type, quantity & distance"}</span></summary>
                             <Row className="g-3">
                                 <Col xs={12}>
                                     <Form.Group controlId="supply-type">
@@ -222,27 +272,39 @@ function Ngo() {
                                 <Button variant="outline-secondary" onClick={clearFilters}>Clear filters</Button>
                             </div>
                             <p id="distance-help" className="ngo_filter_hint">
-                                {origin ? "Distances are straight-line miles from your location." : "Use your location to enable distance filtering."}
-                                {" "}Supplies without a location are excluded when a distance limit is selected.
+                                {origin ? "Distances shown in straight-line miles." : "Use your location to filter by distance."}
+                                {maxDistance && " Listings without a location are hidden."}
                             </p>
                             {locationError && <p role="alert" className="text-danger">{locationError}</p>}
-                        </div>
+                        </details>
 
-                        <div className="input_results">
+                        {!hasFilters && <div className="mt-3">
+                            <Button variant="outline-primary" size="sm"
+                                aria-expanded={showResults} aria-controls="ngo-supply-results"
+                                onClick={() => setBrowseAll((open) => !open)}>
+                                {browseAll ? "Hide supplies" : "Browse all supplies"}
+                            </Button>
+                        </div>}
+                        {!showResults && <div className="ngo_search_empty">
+                            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="M3 8v9l9 5 9-5V8M12 13v9" /></svg>
+                            <p>What supplies do you need?</p>
+                            <span>Search above or browse the inventory.</span>
+                        </div>}
+                        <div id="ngo-supply-results" className="input_results" hidden={!showResults}>
                             {loading && <p>Loading supplies...</p>}
                             {error && <p role="alert">{error}</p>}
-                            {!loading && !error && <p role="status" className="ngo_result_count">{matches.length} available {matches.length === 1 ? "supply" : "supplies"} found</p>}
-                            {!loading && !error && (
+                            {!loading && !error && <p role="status" className="ngo_result_count">{matches.length} {matches.length === 1 ? "item" : "items"} found</p>}
+                            {showResults && !loading && !error && (
                                 matches.length > 0 ? (
                                     matches.map((supply) => (
-                                        <div key={supply.id} className="supply_item">
-                                            <p>Supply Name: {supply.name}</p>
+                                        <details key={supply.id} className="supply_item">
+                                            <summary>{supply.name}</summary>
                                             <p>Type: {supply.type}</p>
                                             <p>Quantity: {supply.count}</p>
                                             <p>Distance: {supply.distanceMiles === null
-                                                ? origin ? "Location unavailable" : "Use your location to calculate"
+                                                ? origin ? "Location unavailable" : "Location needed"
                                                 : `${supply.distanceMiles.toFixed(1)} miles`}</p>
-                                        </div>
+                                        </details>
                                     ))
                                 ) : (
                                     <p>No matching supplies found.</p>

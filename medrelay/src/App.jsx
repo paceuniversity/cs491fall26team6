@@ -60,7 +60,7 @@ return <VerifyEmail />;
 
 return (
 <BrowserRouter>
-    <Navbar bg="light" expand="xl" className="app-navbar"
+    <Navbar expand="xl" className="app-navbar"
         expanded={menuExpanded} onToggle={setMenuExpanded}
         onKeyDown={(event) => {
             if (event.key === "Escape" && menuExpanded) {
