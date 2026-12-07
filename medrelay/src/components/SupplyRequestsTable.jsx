@@ -4,8 +4,8 @@ import { Badge, Button, Table } from "react-bootstrap";
 import { subscribeToSupplyRequests } from "./supplyRequestsStore";
 import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
 
-export default function SupplyRequestsTable({ title = "NGO supply requests", onEdit, onUndo, busy = false }) {
-    const showActions = Boolean(onEdit || onUndo);
+export default function SupplyRequestsTable({ title = "NGO supply requests", onEdit, onUndo, onCompletionChange, onTransport, busy = false }) {
+    const showActions = Boolean(onEdit || onUndo || onCompletionChange || onTransport);
     const { currentUser } = useAuth();
     const headingId = useId();
     const uid = currentUser?.uid;
@@ -34,7 +34,6 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
     return (
         <section aria-labelledby={headingId} className="supply_requests_section my-4 p-3 bg-white border rounded text-start">
             <h2 id={headingId} className="h4">{title}</h2>
-            <p className="text-muted">Most urgent first.</p>
             {loading && <p role="status">Loading supply requests...</p>}
             {error && <p role="alert" className="text-danger">{error}</p>}
                 <Table responsive striped className="align-middle mb-0">
@@ -52,13 +51,24 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
                                     text={request.urgency === "medium" ? "dark" : "white"}>
                                     {request.urgency === "high" ? "High" : request.urgency === "medium" ? "Medium" : "Low"}
                                 </Badge></td>
-                                <td>{request.status === "pending" ? "Pending" : request.status}</td>
+                                <td>{request.status === "completed" ? <>
+                                    <Badge bg="success">Completed — received</Badge>
+                                    {request.confirmedAt && <small className="d-block text-muted">Received {request.confirmedAt.toLocaleDateString()}</small>}
+                                </> : request.status === "pending" ? "Pending" : request.status}</td>
                                 <td>{request.createdAt?.toLocaleDateString() ?? "—"}</td>
                                 {showActions && <td>
-                                    {request.createdBy === uid && <div className="d-flex gap-2">
+                                    {request.createdBy === uid && <div className="d-flex flex-wrap gap-2">
+                                        {onTransport && request.status === "pending" && <Button size="sm" variant="outline-primary" disabled={busy}
+                                            onClick={() => onTransport(request)} aria-label={`Transport details for ${request.name}`}>Transport details</Button>}
                                         {onEdit && <Button size="sm" variant="outline-primary" disabled={busy}
                                             onClick={() => onEdit(request)} aria-label={`Edit request for ${request.name}`}>Edit</Button>}
-                                        {onUndo && <Button size="sm" variant="outline-danger" disabled={busy}
+                                        {onCompletionChange && ["pending", "completed"].includes(request.status) && <Button
+                                            size="sm" variant={request.status === "completed" ? "outline-secondary" : "outline-success"}
+                                            disabled={busy} onClick={() => onCompletionChange(request, request.status !== "completed")}
+                                            aria-label={`${request.status === "completed" ? "Undo completion" : "Mark received"} for ${request.name}`}>
+                                            {request.status === "completed" ? "Undo completion" : "Mark received"}
+                                        </Button>}
+                                        {onUndo && request.status === "pending" && <Button size="sm" variant="outline-danger" disabled={busy}
                                             onClick={() => onUndo(request)} aria-label={`Undo request for ${request.name}`}>Undo</Button>}
                                     </div>}
                                 </td>}

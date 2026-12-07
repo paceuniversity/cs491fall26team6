@@ -1,19 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Container, Dropdown, Row, Spinner, Table } from "react-bootstrap";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/authContext/useAuth";
-import { cancelSignup, completeSignup, undoCompleteSignup, getMySignupRecords, getOpenShifts, signUpForShift } from "./shifts";
+import { cancelSignup, completeSignup, undoCompleteSignup, getMySignupRecords, subscribeToOpenShifts, signUpForShift } from "./shifts";
 import "./VolunteerSignup.css";
 
-const CATEGORIES = [
-    "Transportation",
-    "Delivery",
-    "Event Assisting",
-    "Community Public Service",
-    "Medical Support",
-    "Administrative",
-    "Warehouse / Inventory",
-];
+import AddShiftButton from "./AddShiftButton";
+import { SHIFT_CATEGORIES as CATEGORIES } from "./shiftForm";
 
 // Format a Firestore Timestamp in a specific timezone.
 function formatInZone(timestamp, timeZone) {
@@ -32,12 +25,16 @@ function VolunteerSignup() {
 const { currentUser } = useAuth();
 const [searchParams, setSearchParams] = useSearchParams();
 const activeType = searchParams.get("type") || "";
+const requestedView = searchParams.get("view");
+const activeView = ["upcoming", "completed"].includes(requestedView) ? requestedView : "browse";
 const [shifts, setShifts] = useState([]);
 const [records, setRecords] = useState([]);
 const [recordsLoading, setRecordsLoading] = useState(true);
 const [recordsError, setRecordsError] = useState("");
 const [completingId, setCompletingId] = useState("");
 const mySignups = Object.fromEntries(records.map((record) => [record.shiftId, record.id]));
+const visibleRecords = records.filter((record) => activeView === "completed"
+    ? record.status === "completed" : record.status === "scheduled");
 const signupStatuses = Object.fromEntries(records.map((record) => [record.shiftId, record.status]));
 const [loading, setLoading] = useState(true);
 const [error, setError] = useState("");
@@ -50,38 +47,40 @@ const mutationPending = useRef(false);
 
 useEffect(() => {
     let active = true;
-    async function loadShifts() {
-        setLoading(true);
+    const unsubscribe = subscribeToOpenShifts(activeType || undefined, (openShifts) => {
+        if (!active) return;
+        setShifts(openShifts);
         setError("");
-        try {
-            const openShifts = await getOpenShifts(activeType || undefined);
-            if (!active) return;
-            setShifts(openShifts);
-        } catch (err) {
-            console.error("Failed to load shifts:", err);
-            if (active) setError("Could not load shifts. Please try again.");
-        } finally {
-            if (active) setLoading(false);
+        setLoading(false);
+    }, (err) => {
+        console.error("Failed to load shifts:", err);
+        if (active) {
+            setError(err.code === "permission-denied"
+                ? "Could not load or create transport shifts. Publish the latest firestore.rules in Firebase, then reload shifts."
+                : "Could not load shifts. Please try again.");
+            setLoading(false);
         }
-    }
-    loadShifts();
-    return () => { active = false; };
+    });
+    return () => { active = false; unsubscribe(); };
 }, [activeType, currentUser, refreshKey]);
 
 useEffect(() => {
     let active = true;
-    setRecordsLoading(true);
-    setRecordsError("");
-    setRecords([]);
-    const request = currentUser ? getMySignupRecords(currentUser.uid) : Promise.resolve([]);
-    request.then((items) => {
-        if (active) setRecords(items);
-    }).catch((err) => {
-        console.error("Failed to load signup records:", err);
-        if (active) setRecordsError("Could not load your records. Please try again.");
-    }).finally(() => {
-        if (active) setRecordsLoading(false);
-    });
+    async function loadRecords() {
+        setRecordsLoading(true);
+        setRecordsError("");
+        setRecords([]);
+        try {
+            const items = currentUser ? await getMySignupRecords(currentUser.uid) : [];
+            if (active) setRecords(items);
+        } catch (err) {
+            console.error("Failed to load signup records:", err);
+            if (active) setRecordsError("Could not load your records. Please try again.");
+        } finally {
+            if (active) setRecordsLoading(false);
+        }
+    }
+    loadRecords();
     return () => { active = false; };
 }, [currentUser, refreshKey]);
 
@@ -155,14 +154,21 @@ return (
 <Container className="volunteer-signup">
     <header className="volunteer-signup-header">
     <p className="volunteer-signup-eyebrow">Make a difference</p>
-    <h1>Available Volunteer Shifts</h1>
-    <p className="text-muted">Browse nearby pickup and delivery tasks and sign up for a shift.</p>
+    <Link className="volunteer-back" to="/volunteer">← Volunteer home</Link>
+    <h1>{activeView === "completed" ? "Your time made a difference." : activeView === "upcoming" ? "Your next helping hand." : "Find your next way to help."}</h1>
+    <p className="text-muted">{activeView === "completed" ? "A record of the shifts you’ve completed. Thank you for showing up." : activeView === "upcoming" ? "Your signed-up shifts, all in one place. Mark them complete after you finish." : "Explore open shifts and help supplies reach your community."}</p>
     </header>
 
-    <div className="volunteer-signup-toolbar">
+    <nav className="volunteer-view-nav" aria-label="Volunteer activity">
+        <Link to="/volunteer/signup" aria-current={activeView === "browse" ? "page" : undefined}>Browse shifts</Link>
+        <Link to="/volunteer/signup?view=upcoming" aria-current={activeView === "upcoming" ? "page" : undefined}>My shifts</Link>
+        <Link to="/volunteer/signup?view=completed" aria-current={activeView === "completed" ? "page" : undefined}>Completed history</Link>
+    </nav>
+
+    {activeView === "browse" && <div className="volunteer-signup-toolbar">
     <span id="category-filter-label">Filter by category</span>
     <Dropdown onSelect={selectCategory}>
-    <Dropdown.Toggle variant="success" id="category-filter">
+    <Dropdown.Toggle variant="primary" id="category-filter">
         {activeType || "All categories"}
     </Dropdown.Toggle>
     <Dropdown.Menu>
@@ -172,24 +178,25 @@ return (
         ))}
     </Dropdown.Menu>
     </Dropdown>
-    </div>
+    <AddShiftButton category={activeType} />
+    </div>}
 
-    {successMsg && <Alert variant="success">{successMsg}</Alert>}
+    {successMsg && <Alert variant="primary">{successMsg}</Alert>}
     {error && <Alert variant="danger">{error}</Alert>}
 
-    <section className="volunteer-records" aria-labelledby="volunteer-records-title">
-    <h2 id="volunteer-records-title">My volunteer records</h2>
-    <p className="text-muted mb-3">Your signed-up and completed shifts, across all categories. Mark a shift complete after you finish volunteering.</p>
+    {activeView !== "browse" && <section className="volunteer-records" aria-labelledby="volunteer-records-title">
+    <h2 id="volunteer-records-title">{activeView === "completed" ? "Completed history" : "My signed-up shifts"}</h2>
+    <p className="text-muted mb-3">{activeView === "completed" ? "Marked something complete by accident? Use Undo complete to move it back to My shifts." : "Manage your commitments here. Finished helping? Choose Mark complete to save it to your history."}</p>
     {recordsLoading ? <p role="status">Loading your records...</p> : recordsError ? (
         <div>
         <Alert variant="danger">{recordsError}</Alert>
         <Button variant="outline-primary" onClick={() => setRefreshKey((key) => key + 1)}>Reload records</Button>
         </div>
-    ) : records.length === 0 ? <p>You have no signup records yet.</p> : (
+    ) : visibleRecords.length === 0 ? <div className="volunteer-records-empty"><p>{activeView === "completed" ? "No completed shifts yet. Your finished shifts will appear here." : "You haven’t signed up for a shift yet. Find an opportunity that works for you."}</p><Link className="btn btn-outline-primary" to="/volunteer/signup">Browse available shifts</Link></div> : (
         <Table responsive className="align-middle mb-0">
         <thead><tr><th>Shift</th><th>Status</th><th>Signed up</th><th>Completed</th><th>Actions</th></tr></thead>
         <tbody>
-            {records.map((record) => (
+            {visibleRecords.map((record) => (
             <tr key={record.id}>
                 <td>{record.shiftTitle || "Volunteer shift"}</td>
                 <td><Badge bg="secondary">{record.status === "completed" ? "Completed" : record.status === "scheduled" ? "Signed up" : record.status || "Unknown"}</Badge></td>
@@ -198,7 +205,7 @@ return (
                 <td>
                 {record.status === "scheduled" ? (
                     <div className="volunteer-record-actions">
-                    <Button variant="success" disabled={Boolean(signingUpId || cancelingId || completingId)} onClick={() => handleComplete(record)}>
+                    <Button variant="primary" disabled={Boolean(signingUpId || cancelingId || completingId)} onClick={() => handleComplete(record)}>
                         {completingId === record.id ? "Saving..." : "Mark complete"}
                     </Button>
                     <Button variant="outline-danger" disabled={Boolean(signingUpId || cancelingId || completingId)} onClick={() => handleCancel({ id: record.shiftId, title: record.shiftTitle }, record.id)}>
@@ -216,9 +223,9 @@ return (
         </tbody>
         </Table>
     )}
-    </section>
+    </section>}
 
-    {loading ? (
+    {activeView === "browse" && (loading ? (
     <div className="volunteer-signup-state" role="status">
         <Spinner animation="border" aria-hidden="true" />
         <p>Loading volunteer shifts...</p>
@@ -243,6 +250,9 @@ return (
                 <Badge bg="secondary" className="mb-2">{shift.type}</Badge>
                 <Card.Title>{shift.title}</Card.Title>
                 <Card.Subtitle className="mb-2 text-muted">{shift.location}</Card.Subtitle>
+                {shift.description && <p className="small mt-2 mb-0" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{shift.description}</p>}
+                {shift.requestId && <p className="text-muted">Requested: {shift.quantity} · Urgency: {shift.urgency}. Pickup details will be arranged once supplies are confirmed.</p>}
+                {shift.requestId && !shift.startTime ? <p className="shift-time"><strong>Time: TBD</strong>Waiting for a donor to arrange supplies.</p> : <>
                 <div className="shift-time">
                     <strong>Shift time ({shift.timezone || "America/New_York"}):</strong>{" "}
                     {formatInZone(shift.startTime, shift.timezone || "America/New_York")} &ndash;{" "}
@@ -253,6 +263,7 @@ return (
                     {formatInZone(shift.startTime, localZone)} &ndash;{" "}
                     {formatInZone(shift.endTime, localZone)}
                 </div>
+                </>}
                 <div className={`shift-availability${full ? " is-full" : ""}`}>
                     {signupStatuses[shift.id] === "completed" ? "Completed · " : alreadySignedUp ? "You're signed up · " : ""}Spots left: {Math.max(spotsLeft, 0)}
                 </div>
@@ -270,7 +281,7 @@ return (
                     </Button>
                 ) : (
                     <Button
-                    variant="success"
+                    variant="primary"
                     disabled={full || Boolean(signingUpId || cancelingId || completingId) || recordsLoading || Boolean(recordsError)}
                     onClick={() => handleSignUp(shift)}
                     >
@@ -287,7 +298,7 @@ return (
         );
         })}
     </Row>
-    )}
+    ))}
 </Container>
 );
 }

@@ -212,3 +212,13 @@
   gap: 8px;
   min-width: 160px;
 }
+
+.volunteer-signup .volunteer-back { display: inline-block; margin-bottom: 18px; color: var(--bs-link-color); font-size: .85rem; text-underline-offset: 4px; }
+.volunteer-signup .volunteer-signup-header h1 { color: var(--text-h); }
+.volunteer-signup .volunteer-signup-eyebrow { color: var(--accent); }
+.volunteer-view-nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; margin: 24px 0; border-radius: 14px; background: var(--accent-bg); }
+.volunteer-view-nav a { flex: 1; min-width: 130px; padding: 14px 18px; border-radius: 9px; text-align: center; text-decoration: none; color: var(--text); font-size: .95rem; font-weight: 600; }
+.volunteer-view-nav a:hover { background: var(--glass-surface); }
+.volunteer-view-nav a[aria-current="page"] { background: var(--accent); color: #fff; box-shadow: 0 3px 8px rgb(36 100 173 / 15%); }
+.volunteer-view-nav a:focus-visible { outline: 3px solid #21618c; outline-offset: 3px; }
+.volunteer-records-empty { padding: 24px 0 8px; }

@@ -1,9 +1,12 @@
 export function getSupplyRequestErrorMessage(error, action = "submit") {
     const code = error?.code?.replace(/^firestore\//, "");
-    if (code === "not-found" && action === "edit") {
+    if (code === "not-found" && (action === "edit" || action === "update status")) {
         return "This request no longer exists. Close the form and check the requests list.";
     }
     if (code === "permission-denied") {
+        if (action === "update status") {
+            return "Unable to update this request's status. Only the verified NGO that submitted it can confirm or undo receipt. If this is your request, contact the site administrator.";
+        }
         if (action === "edit" || action === "undo") {
             return `Unable to ${action} this request. You can only change requests you submitted.`;
         }
@@ -17,6 +20,7 @@ export function getSupplyRequestErrorMessage(error, action = "submit") {
     if (code === "unavailable" || code === "deadline-exceeded") {
         return "Unable to reach the supply request service. Check your connection and try again.";
     }
+    if (action === "update status") return "Unable to update your request's status. Please try again.";
     if (action === "edit" || action === "undo") return `Unable to ${action} your request. Please try again.`;
     return action === "load"
         ? "Unable to load supply requests. Please reload to try again."
