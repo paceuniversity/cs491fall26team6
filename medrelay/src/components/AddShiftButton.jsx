@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Container, Form } from "react-bootstrap";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./VolunteerSignup.css";
 import { useAuth } from "../contexts/authContext/useAuth";
 import { useIsAdmin } from "../contexts/authContext/useIsAdmin";
@@ -29,18 +29,28 @@ function useShiftPermission() {
     };
 }
 
-export default function AddShiftButton({ category }) {
+export default function AddShiftButton({ category, disaster = null, label = "+ Add shift" }) {
     const { allowed } = useShiftPermission();
     if (!allowed) return null;
-    return <Link className="btn btn-primary ms-sm-auto" to={`/ngo/shifts/new${category ? `?type=${encodeURIComponent(category)}` : ""}`}>+ Add shift</Link>;
+    return <Link className="btn btn-primary ms-sm-auto" to={`/ngo/shifts/new${category ? `?type=${encodeURIComponent(category)}` : ""}`} state={disaster ? { disaster } : null}>{label}</Link>;
 }
 
 export function AddShiftPage() {
     const { allowed, loading } = useShiftPermission();
     const [params] = useSearchParams();
     const navigate = useNavigate();
-    const [form, setForm] = useState(() => ({ title: "", type: SHIFT_CATEGORIES.includes(params.get("type")) ? params.get("type") : "",
-        location: "", description: "", capacity: "1", startTime: "", endTime: "" }));
+    const disaster = useLocation().state?.disaster ?? null;
+    const ngoState = disaster ? { disaster } : null;
+    const [form, setForm] = useState(() => ({ title: disaster ? `Support: ${disaster.title || "Natural event"}`.slice(0, 120) : "", type: SHIFT_CATEGORIES.includes(params.get("type")) ? params.get("type") : "",
+        location: "", description: disaster ? [
+            `Event: ${disaster.title || "Natural event"}`,
+            disaster.disasterType && `Type: ${disaster.disasterType}`,
+            disaster.statusLabel && `Status: ${disaster.statusLabel}`,
+            disaster.eventDate && `Event date: ${disaster.eventDate.slice(0, 10)}`,
+            Number.isFinite(disaster.latitude) && Number.isFinite(disaster.longitude)
+                && `Event coordinates: ${disaster.latitude}, ${disaster.longitude}`,
+            disaster.sourceUrl?.startsWith("https://eonet.gsfc.nasa.gov/") && `Source: ${disaster.sourceUrl}`,
+        ].filter(Boolean).join("\n").slice(0, 1000) : "", capacity: "1", startTime: "", endTime: "" }));
     const [saving, setSaving] = useState(false);
     const [created, setCreated] = useState(false);
     const [error, setError] = useState("");
@@ -70,21 +80,22 @@ export function AddShiftPage() {
         }
     }
     if (loading) return <p role="status" className="p-4">Checking organization access…</p>;
-    if (!allowed) return <Container className="volunteer-signup"><h1>Add volunteer shift</h1><p>Only verified NGOs and administrators can add shifts.</p><Link to="/ngo">Back to NGO portal</Link></Container>;
+    if (!allowed) return <Container className="volunteer-signup"><h1>Add volunteer shift</h1><p>Only verified NGOs and administrators can add shifts.</p><Link to="/ngo" state={ngoState}>Back to NGO portal</Link></Container>;
     if (created) return <Container className="volunteer-signup">
         <section className="volunteer-records">
             <h1>Shift added</h1>
             <p role="status">“{form.title.trim()}” is now available for volunteers to sign up.</p>
             <div className="d-flex flex-wrap gap-2">
                 <Link className="btn btn-primary" to={`/volunteer/signup?type=${encodeURIComponent(form.type)}`}>View volunteer shifts</Link>
-                <Link className="btn btn-outline-primary" to="/ngo">Back to NGO portal</Link>
+                <Link className="btn btn-outline-primary" to="/ngo" state={ngoState}>Back to NGO portal</Link>
             </div>
         </section>
     </Container>;
     return <Container className="volunteer-signup" style={{ maxWidth: 760 }}>
-        <Link className="volunteer-back" to="/ngo">← NGO portal</Link>
+        <Link className="volunteer-back" to="/ngo" state={ngoState}>← NGO portal</Link>
         <h1>Add volunteer shift</h1>
         <p className="text-muted">Post a shift for volunteers to join.</p>
+        {disaster && <p className="alert alert-info">Planning for <strong>{disaster.title}</strong>. Review the event reference in the details, then enter a confirmed meeting location, tasks, and schedule.</p>}
         <section className="volunteer-records">
             <Form onSubmit={submit}>
                     {error && <p role="alert" className="text-danger">{error}</p>}
@@ -119,7 +130,7 @@ export function AddShiftPage() {
                         </Form.Group>
                     </fieldset>
                 <div className="d-flex justify-content-end gap-2 mt-4">
-                    <Button variant="outline-secondary" disabled={saving} onClick={() => navigate("/ngo")}>Cancel</Button>
+                    <Button variant="outline-secondary" disabled={saving} onClick={() => navigate("/ngo", { state: ngoState })}>Cancel</Button>
                     <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Add shift"}</Button>
                 </div>
             </Form>
