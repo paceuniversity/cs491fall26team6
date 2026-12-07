@@ -164,7 +164,42 @@ service cloud.firestore {
                               && request.resource.data.size == request.resource.data.data.size()
                               && request.resource.data.uploadedAt == request.time
                               && notYetVerified();
+
+        // Once an administrator has decided, the files are no longer needed,
+        // so the administrator removes them. This only works when the
+        // organization is verified or rejected, in the same save as the
+        // decision or after it. Files still waiting for review cannot be
+        // deleted, and nobody else can delete them at all.
+        allow delete: if isAdmin()
+                      && getAfter(/databases/$(database)/documents/users/$(userId))
+                           .data.get('verificationStatus', '') in ['verified', 'rejected'];
       }
+    }
+
+    // Verification log: one entry each time an administrator opens an
+    // organization's documents or makes a decision. It records who did what,
+    // for which organization, and when, so the documents are only ever used
+    // for verification.
+    match /verificationLogs/{logId} {
+      // Only administrators can read the log.
+      allow read: if isAdmin();
+
+      // An administrator can add an entry only under their own user ID, for
+      // an account that exists, with one of the three actions, stamped with
+      // the current time.
+      allow create: if isAdmin()
+                    && request.resource.data.keys().hasOnly(
+                         ['adminId', 'organizationId', 'action', 'at'])
+                    && request.resource.data.keys().hasAll(
+                         ['adminId', 'organizationId', 'action', 'at'])
+                    && request.resource.data.adminId == request.auth.uid
+                    && request.resource.data.organizationId is string
+                    && exists(/databases/$(database)/documents/users/$(request.resource.data.organizationId))
+                    && request.resource.data.action in ['viewed', 'verified', 'rejected']
+                    && request.resource.data.at == request.time;
+
+      // There is no "allow update" or "allow delete", so an entry can never
+      // be changed or removed from the app.
     }
 
     // Organizations can post shifts; requests also create transport shifts.
