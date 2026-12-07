@@ -13,6 +13,7 @@ import Admin from "./components/admin";
 import DisasterMap from "./components/DisasterMap";
 import Home from "./components/Home";
 import Inventory from "./components/inventory";
+import { AddShiftPage } from "./components/AddShiftButton";
 import NGO from "./components/ngo";
 import People from "./components/people";
 import Profile from "./components/profile";
@@ -106,6 +107,7 @@ return (
         <Route path="/volunteer" element={<Volunteer />} />
         <Route path="/volunteer/signup" element={<VolunteerSignup />} />
         <Route path="/ngo" element={<NGO />} />
+        <Route path="/ngo/shifts/new" element={<AddShiftPage />} />
         <Route path="/inventory" element={<Inventory />} />
         <Route path="/inventory/report" element={<DonationReport />} />
         <Route path="/map" element={<DisasterMap />} />

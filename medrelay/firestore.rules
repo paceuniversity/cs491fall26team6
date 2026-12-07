@@ -167,11 +167,84 @@ service cloud.firestore {
       }
     }
 
-    // Shifts: the volunteer shifts on the Volunteer page. Shift documents are
-    // added and edited by hand in the Firebase console.
+    // Organizations can post shifts; requests also create transport shifts.
     match /shifts/{shiftId} {
+      function canPostShift() {
+        let profile = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+        return profile.get('accountType', '') == 'ngo'
+            && profile.get('verificationStatus', '') == 'verified';
+      }
+
+      // Manually posted shifts cannot impersonate request-generated shifts.
+      allow create: if isVerifiedUser()
+                    && (isAdmin() || canPostShift())
+                    && !shiftId.matches('request-.*')
+                    && request.resource.data.keys().hasOnly(
+                         ['title', 'type', 'location', 'description', 'capacity', 'startTime',
+                          'endTime', 'timezone', 'status', 'signedUpCount', 'createdBy', 'createdAt'])
+                    && request.resource.data.title is string
+                    && request.resource.data.title.size() > 0
+                    && request.resource.data.title.size() <= 120
+                    && request.resource.data.type in ['Transportation', 'Delivery', 'Event Assisting',
+                         'Community Public Service', 'Medical Support', 'Administrative', 'Warehouse / Inventory']
+                    && request.resource.data.location is string
+                    && request.resource.data.location.size() > 0
+                    && request.resource.data.location.size() <= 200
+                    && request.resource.data.description is string
+                    && request.resource.data.description.size() <= 1000
+                    && request.resource.data.capacity is int
+                    && request.resource.data.capacity >= 1
+                    && request.resource.data.capacity <= 1000
+                    && request.resource.data.startTime is timestamp
+                    && request.resource.data.startTime > request.time
+                    && request.resource.data.endTime is timestamp
+                    && request.resource.data.endTime > request.resource.data.startTime
+                    && request.resource.data.timezone is string
+                    && request.resource.data.timezone.size() > 0
+                    && request.resource.data.timezone.size() <= 100
+                    && request.resource.data.status == 'open'
+                    && request.resource.data.signedUpCount == 0
+                    && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.createdAt == request.time;
+
+      function linkedRequestIsPending() {
+        return !resource.data.keys().hasAny(['requestId'])
+            || get(/databases/$(database)/documents/request/$(resource.data.requestId)).data.status == 'pending';
+      }
+
+      // One transport shift per pending request, initially with one spot. Verified readers
+      // may initialize missing shifts for older requests using these exact values.
+      allow create: if isVerifiedUser()
+                    && request.resource.data.keys().hasOnly(
+                         ['requestId', 'title', 'type', 'status', 'capacity', 'signedUpCount', 'startTime'])
+                    && request.resource.data.requestId is string
+                    && shiftId == 'request-' + request.resource.data.requestId
+                    && getAfter(/databases/$(database)/documents/request/$(request.resource.data.requestId)).data.status == 'pending'
+                    && request.resource.data.title == 'Transport ' + getAfter(/databases/$(database)/documents/request/$(request.resource.data.requestId)).data.name
+                    && request.resource.data.type == 'Transportation'
+                    && request.resource.data.status == 'open'
+                    && request.resource.data.capacity == 1
+                    && request.resource.data.signedUpCount == 0
+                    && request.resource.data.startTime == null;
+
       // Any verified user can view shifts.
       allow read: if isVerifiedUser();
+
+      // The requesting NGO can set transport capacity and destination.
+      // Reserved spots and the TBD schedule are preserved.
+      allow update: if isVerifiedUser()
+                    && canPostShift()
+                    && resource.data.requestId is string
+                    && get(/databases/$(database)/documents/request/$(resource.data.requestId)).data.createdBy == request.auth.uid
+                    && linkedRequestIsPending()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['capacity', 'location'])
+                    && request.resource.data.capacity is int
+                    && request.resource.data.capacity >= 1
+                    && request.resource.data.capacity <= 1000
+                    && request.resource.data.capacity >= resource.data.signedUpCount
+                    && request.resource.data.location is string
+                    && request.resource.data.location.size() > 0
+                    && request.resource.data.location.size() <= 200;
 
       // Signing up for a shift, or canceling, changes its signedUpCount.
       // That is the only field the app may change, and the new value must be
@@ -180,10 +253,12 @@ service cloud.firestore {
       allow update: if isVerifiedUser()
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signedUpCount'])
                     && request.resource.data.signedUpCount is int
-                    && request.resource.data.signedUpCount >= 0;
+                    && request.resource.data.signedUpCount >= 0
+                    && request.resource.data.signedUpCount <= resource.data.capacity
+                    && (request.resource.data.signedUpCount <= resource.data.get('signedUpCount', 0)
+                        || linkedRequestIsPending());
 
-      // There is no "allow create" or "allow delete", so the app cannot add
-      // or remove shifts.
+      // Shift records are retained when a request is completed or removed.
     }
 
     // Signups: one document for each shift a volunteer has signed up for.
@@ -201,7 +276,9 @@ service cloud.firestore {
 
       // A volunteer can create a signup only under their own user ID.
       allow create: if isVerifiedUser()
-                    && request.resource.data.volunteerId == request.auth.uid;
+                    && request.resource.data.volunteerId == request.auth.uid
+                    && (!get(/databases/$(database)/documents/shifts/$(request.resource.data.shiftId)).data.keys().hasAny(['requestId'])
+                        || get(/databases/$(database)/documents/request/$(get(/databases/$(database)/documents/shifts/$(request.resource.data.shiftId)).data.requestId)).data.status == 'pending');
 
       // A volunteer can edit their own signup (Mark complete), but cannot
       // hand it over to another user.
@@ -333,18 +410,19 @@ service cloud.firestore {
                     && request.resource.data.status == 'pending'
                     && request.resource.data.createdAt == request.time
                     && isValidRequest(request.resource.data)
-                    && get(/databases/$(database)/documents/users/$(request.auth.uid))
-                         .data.get('verificationStatus', '') == 'verified';
+                    && isVerifiedNgo();
 
+      // Only the verified NGO owner may edit request details.
       // Ordinary edits cannot change status, ownership or receipt metadata.
       allow update: if isVerifiedUser()
+                    && isVerifiedNgo()
                     && resource.data.createdBy == request.auth.uid
-                    && resource.data.status == 'pending'
+                    && resource.data.status in ['pending', 'completed']
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
                          ['name', 'quantity', 'urgency'])
                     && isValidRequest(request.resource.data);
 
-      // Receipt is a one-way transition by the verified NGO that requested it.
+      // The verified NGO that requested supplies can confirm receipt.
       allow update: if isVerifiedUser()
                     && isVerifiedNgo()
                     && resource.data.createdBy == request.auth.uid
@@ -355,8 +433,19 @@ service cloud.firestore {
                     && request.resource.data.confirmedBy == request.auth.uid
                     && request.resource.data.confirmedAt == request.time;
 
+      // Correct an accidental receipt without deleting the original request.
+      allow update: if isVerifiedUser()
+                    && isVerifiedNgo()
+                    && resource.data.createdBy == request.auth.uid
+                    && resource.data.status == 'completed'
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['status', 'confirmedBy', 'confirmedAt'])
+                    && !request.resource.data.keys().hasAny(['confirmedBy', 'confirmedAt']);
+
       // Keep completed receipts in the shared history.
       allow delete: if isVerifiedUser()
+                    && isVerifiedNgo()
                     && resource.data.createdBy == request.auth.uid
                     && resource.data.status == 'pending';
     }

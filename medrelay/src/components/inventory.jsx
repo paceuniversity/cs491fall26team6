@@ -224,7 +224,7 @@ export default function Inventory() {
                     <Button onClick={() => setShowAddModal(true)}>+ Add item</Button>
                 </div>
             </div>
-            <SupplyRequestsTable title="Supplies needed by organizations" />
+            <SupplyRequestsTable title="Supplies needed" />
 
             <h2 className="h4">Available donation inventory</h2>
             {loading && <p role="status" className="text-muted">Loading inventory...</p>}

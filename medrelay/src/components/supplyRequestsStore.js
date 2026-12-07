@@ -1,5 +1,7 @@
-import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
 import { auth, db } from "../firebase/firebase";
+
+import { createTransportShift } from "./transportShifts.js";
 
 const urgencyRank = { high: 0, medium: 1, low: 2 };
 
@@ -12,6 +14,7 @@ export function subscribeToSupplyRequests(onChange, onError) {
                 ...data,
                 id: doc.id,
                 createdAt: data.createdAt?.toDate?.() ?? null,
+                confirmedAt: data.confirmedAt?.toDate?.() ?? null,
             };
         }).sort((a, b) =>
             (urgencyRank[a.urgency] ?? 3) - (urgencyRank[b.urgency] ?? 3)
@@ -32,7 +35,9 @@ function validateRequest({ name, quantity, urgency }) {
 export async function createSupplyRequest({ name, quantity, urgency }) {
     if (!auth.currentUser) throw new Error("Sign in to request supplies.");
     validateRequest({ name, quantity, urgency });
-    return addDoc(collection(db, "request"), {
+    const requestRef = doc(collection(db, "request"));
+    const batch = writeBatch(db);
+    batch.set(requestRef, {
         name: name.trim(),
         quantity,
         urgency,
@@ -40,6 +45,10 @@ export async function createSupplyRequest({ name, quantity, urgency }) {
         createdBy: auth.currentUser.uid,
         createdAt: serverTimestamp(),
     });
+    batch.set(doc(db, "shifts", `request-${requestRef.id}`),
+        createTransportShift({ id: requestRef.id, name: name.trim() }));
+    await batch.commit();
+    return requestRef;
 }
 
 export async function updateSupplyRequest(id, { name, quantity, urgency }) {
@@ -52,4 +61,17 @@ export async function updateSupplyRequest(id, { name, quantity, urgency }) {
 export async function undoSupplyRequest(id) {
     if (!auth.currentUser) throw new Error("Sign in to undo requests.");
     return deleteDoc(doc(db, "request", id));
+}
+
+export async function setSupplyRequestCompleted(id, completed) {
+    if (!auth.currentUser) throw new Error("Sign in to update requests.");
+    return updateDoc(doc(db, "request", id), completed ? {
+        status: "completed",
+        confirmedBy: auth.currentUser.uid,
+        confirmedAt: serverTimestamp(),
+    } : {
+        status: "pending",
+        confirmedBy: deleteField(),
+        confirmedAt: deleteField(),
+    });
 }

@@ -1,12 +1,14 @@
 import { collection, getDocs, getFirestore } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Button, Col, Container, Form, Row } from "react-bootstrap";
+import RequestTransportModal from "./RequestTransportModal";
+import AddShiftButton from "./AddShiftButton";
 import image from "../assets/ngo-community.png";
 import { app } from "../firebase/firebase";
 import "./ngo.css";
 import { filterSupplies } from "./supplyFilters.jsx";
 import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
-import { createSupplyRequest, undoSupplyRequest, updateSupplyRequest } from "./supplyRequestsStore";
+import { createSupplyRequest, setSupplyRequestCompleted, undoSupplyRequest, updateSupplyRequest } from "./supplyRequestsStore";
 import SupplyRequestsTable from "./SupplyRequestsTable";
 import VerifiedOrganizationOnly from "./verification/VerifiedOrganizationOnly";
 const db = getFirestore(app);
@@ -30,6 +32,7 @@ function Ngo() {
     const [submitting, setSubmitting] = useState(false);
     const [requestError, setRequestError] = useState("");
     const [requestSuccess, setRequestSuccess] = useState("");
+    const [transportRequest, setTransportRequest] = useState(null);
     const [editingRequestId, setEditingRequestId] = useState(null);
 
     function openRequest(request = null) {
@@ -62,6 +65,24 @@ function Ngo() {
         }
     }
 
+    async function changeCompletion(request, completed) {
+        if (submitting) return;
+        setSubmitting(true);
+        setRequestError("");
+        setRequestSuccess("");
+        try {
+            await setSupplyRequestCompleted(request.id, completed);
+            setRequestSuccess(completed
+                ? "Supplies marked received. Donors can now see this request as completed."
+                : "Completion undone. This request is pending again.");
+        } catch (error) {
+            console.error("Unable to update supply receipt:", error);
+            setRequestError(getSupplyRequestErrorMessage(error, "update status"));
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
     async function submitRequest(event) {
         event.preventDefault();
         if (submitting) return;
@@ -76,14 +97,17 @@ function Ngo() {
         try {
             const values = { name: requestName, quantity, urgency: requestUrgency };
             if (editingRequestId) await updateSupplyRequest(editingRequestId, values);
-            else await createSupplyRequest(values);
+            else {
+                const created = await createSupplyRequest(values);
+                setTransportRequest({ id: created.id, name: requestName.trim() });
+            }
             setRequestName("");
             setRequestQuantity("");
             setRequestUrgency("medium");
             setShowRequest(false);
             setRequestSuccess(editingRequestId
                 ? "Request updated."
-                : "Request submitted.");
+                : "Request submitted. A Transportation shift is now available for volunteers.");
             setEditingRequestId(null);
         } catch (error) {
             console.error("Unable to write to Firestore collection request:", error);
@@ -157,6 +181,11 @@ function Ngo() {
 
     return (
         <Container className="ngo_container" style={{ "--ngo-image": `url(${image})` }}>
+            {transportRequest && <RequestTransportModal key={transportRequest.id} request={transportRequest}
+                onHide={() => setTransportRequest(null)} onSaved={() => {
+                    setTransportRequest(null);
+                    setRequestSuccess("Transport details saved. Volunteers can see the location and available spots. Time is TBD.");
+                }} />}
             <Row className="align-items-center">
                 <Col xs={12} className="text-start ngo_content">
                     <header className="ngo_dashboard_header">
@@ -170,6 +199,16 @@ function Ngo() {
                         </div>
                     </header>
     
+                    <section className="ngo_region" aria-labelledby="ngo-volunteers-heading">
+                        <div className="d-flex flex-wrap align-items-center gap-3">
+                            <div>
+                                <h2 id="ngo-volunteers-heading" className="h4 mb-1">Need volunteers?</h2>
+                                <p className="mb-0">Post a shift for your organization.</p>
+                            </div>
+                            <AddShiftButton />
+                        </div>
+                    </section>
+
                     <section className="ngo_region ngo_request_region" aria-labelledby="ngo-request-heading">
                         <header className="ngo_region_header">
                             <span className="ngo_section_icon" aria-hidden="true">＋</span>
@@ -212,7 +251,8 @@ function Ngo() {
                                 </fieldset>
                             </Form>
                         )}
-                        <SupplyRequestsTable title="Supply requests" onEdit={openRequest} onUndo={undoRequest} busy={submitting} />
+                        <SupplyRequestsTable title="Supply requests" onEdit={openRequest} onUndo={undoRequest}
+                            onCompletionChange={changeCompletion} onTransport={setTransportRequest} busy={submitting} />
                     </section>
 
                     <section className="ngo_region ngo_search_region" aria-labelledby="ngo-search-heading">
