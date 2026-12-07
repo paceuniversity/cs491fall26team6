@@ -498,3 +498,13 @@
     .ngo_overview a { margin-left: 0; width: 100%; }
     .ngo_filter_disclosure > summary span { display: block; margin: 4px 0 0; }
 }
+#root .ngo_disaster_context { margin-bottom: 20px; border-radius: 14px; }
+.ngo_disaster_context_details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px 20px;
+    margin: 0;
+}
+.ngo_disaster_context_details div { margin: 0; }
+.ngo_disaster_context_details dt { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: #42678f; }
+.ngo_disaster_context_details dd { margin: 0; font-size: 0.9rem; color: #1f3a5a; }

@@ -228,8 +228,22 @@ return (
                     )}
                 </button>
                 <div className="disaster-list-actions">
-                    <Button as={Link} to="/volunteer" size="sm" variant="primary">Volunteer</Button>
-                    <Button as={Link} to="/inventory" size="sm" variant="outline-primary">Donate</Button>
+                    <Button
+                    as={Link}
+                    to="/ngo"
+                    state={{ disaster: {
+                        title: event.title,
+                        country: event.country,
+                        alertLevel: event.alertLevel,
+                        eventDate: event.eventDate,
+                        latitude: event.latitude,
+                        longitude: event.longitude,
+                    } }}
+                    size="sm"
+                    variant="primary"
+                    >
+                    View details
+                    </Button>
                 </div>
                 </ListGroup.Item>
             ))}
