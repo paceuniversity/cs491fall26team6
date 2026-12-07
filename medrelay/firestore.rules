@@ -220,7 +220,7 @@ service cloud.firestore {
       // Used by both create and update.
       function isValidSupply(data) {
         return data.keys().hasOnly(
-                 ['name', 'type', 'count', 'minCount', 'expirationDate', 'location', 'createdBy'])
+                 ['name', 'type', 'count', 'minCount', 'expirationDate', 'location', 'createdBy', 'createdAt'])
             && data.name is string
             && data.name.size() > 0
             && data.type is string
@@ -237,17 +237,22 @@ service cloud.firestore {
       allow read: if isVerifiedUser();
 
       // Any verified user can add a supply from the Inventory page.
-      // createdBy must be the user who is adding it.
+      // createdBy must be the user who is adding it. createdAt, the donation
+      // date used by donation reports, must be right now.
       allow create: if isVerifiedUser()
                     && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.createdAt == request.time
                     && isValidSupply(request.resource.data);
 
       // Only the user who added a supply can edit it (for example to fix a
       // wrong expiration date). They cannot hand it over to another user, and
-      // the edited supply must still be valid.
+      // the edited supply must still be valid. The donation date cannot be
+      // changed. Sending a supply to another organization lowers its count
+      // through this rule too, in the same save as the transfer record.
       allow update: if isVerifiedUser()
                     && resource.data.createdBy == request.auth.uid
                     && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
                     && isValidSupply(request.resource.data);
 
       // Only the user who added a supply can remove it from the Inventory
@@ -256,6 +261,45 @@ service cloud.firestore {
       // so they can only be removed from the console.
       allow delete: if isVerifiedUser()
                     && resource.data.createdBy == request.auth.uid;
+    }
+
+    // Transfers: a permanent record of each supply sent from one
+    // organization to another (what was sent, where it went and when).
+    match /transfers/{transferId} {
+      function supplyPath(data) {
+        return /databases/$(database)/documents/supplies/$(data.supplyId);
+      }
+
+      // Any verified user can view transfers, for tracking and reports.
+      allow read: if isVerifiedUser();
+
+      // A user can record a transfer only for a supply they added, sent from
+      // themselves to another account that exists, stamped with the current
+      // time. The supply's count must go down by exactly the quantity sent
+      // in the same save, so the record and the inventory always agree.
+      allow create: if isVerifiedUser()
+                    && request.resource.data.keys().hasOnly(
+                         ['supplyId', 'supplyName', 'supplyType', 'quantity', 'fromUid',
+                          'fromOrganization', 'toUid', 'toOrganization', 'note', 'sentAt'])
+                    && request.resource.data.fromUid == request.auth.uid
+                    && request.resource.data.toUid is string
+                    && request.resource.data.toUid != request.auth.uid
+                    && exists(/databases/$(database)/documents/users/$(request.resource.data.toUid))
+                    && request.resource.data.supplyName is string
+                    && request.resource.data.supplyType is string
+                    && request.resource.data.fromOrganization is string
+                    && request.resource.data.toOrganization is string
+                    && request.resource.data.note is string
+                    && request.resource.data.note.size() <= 200
+                    && request.resource.data.quantity is int
+                    && request.resource.data.quantity > 0
+                    && request.resource.data.sentAt == request.time
+                    && get(supplyPath(request.resource.data)).data.createdBy == request.auth.uid
+                    && getAfter(supplyPath(request.resource.data)).data.count
+                         == get(supplyPath(request.resource.data)).data.count - request.resource.data.quantity;
+
+      // There is no "allow update" or "allow delete", so a transfer record
+      // can never be changed or removed from the app.
     }
 
     // Supply requests: what an NGO coordinator asks for on the NGO page.
@@ -275,25 +319,46 @@ service cloud.firestore {
       // Any verified user can view requests.
       allow read: if isVerifiedUser();
 
-      // Only a verified organization can post a request, and only under its
-      // own user ID. That means an administrator has approved the
-      // organization's documents, which is more than a verified email.
+      function isVerifiedNgo() {
+        let profile = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+        return profile.get('verificationStatus', '') == 'verified'
+            && profile.get('accountType', '') == 'ngo';
+      }
+
+      // A request starts pending, without receipt metadata.
       allow create: if isVerifiedUser()
+                    && request.resource.data.keys().hasOnly(
+                         ['name', 'quantity', 'urgency', 'status', 'createdBy', 'createdAt'])
                     && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.createdAt == request.time
                     && isValidRequest(request.resource.data)
                     && get(/databases/$(database)/documents/users/$(request.auth.uid))
                          .data.get('verificationStatus', '') == 'verified';
 
-      // Only the user who posted a request can edit it. They cannot hand it
-      // over to another user, and the edited request must still be valid.
+      // Ordinary edits cannot change status, ownership or receipt metadata.
       allow update: if isVerifiedUser()
                     && resource.data.createdBy == request.auth.uid
-                    && request.resource.data.createdBy == request.auth.uid
+                    && resource.data.status == 'pending'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['name', 'quantity', 'urgency'])
                     && isValidRequest(request.resource.data);
 
-      // Only the user who posted a request can delete it.
+      // Receipt is a one-way transition by the verified NGO that requested it.
+      allow update: if isVerifiedUser()
+                    && isVerifiedNgo()
+                    && resource.data.createdBy == request.auth.uid
+                    && resource.data.status == 'pending'
+                    && request.resource.data.status == 'completed'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['status', 'confirmedBy', 'confirmedAt'])
+                    && request.resource.data.confirmedBy == request.auth.uid
+                    && request.resource.data.confirmedAt == request.time;
+
+      // Keep completed receipts in the shared history.
       allow delete: if isVerifiedUser()
-                    && resource.data.createdBy == request.auth.uid;
+                    && resource.data.createdBy == request.auth.uid
+                    && resource.data.status == 'pending';
     }
   }
 }
