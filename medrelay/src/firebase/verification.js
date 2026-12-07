@@ -5,6 +5,8 @@ import {
     doc,
     getDoc,
     getDocs,
+    limit,
+    orderBy,
     query,
     serverTimestamp,
     where,
@@ -127,6 +129,21 @@ function newLogEntry(organizationId, action) {
 // Record that the signed-in administrator opened an organization's documents.
 export const logDocumentsViewed = (organizationId) => {
     return addDoc(collection(db, "verificationLogs"), newLogEntry(organizationId, "viewed"));
+}
+
+// Display names for the actions saved in the verification log.
+export const VERIFICATION_LOG_ACTION_LABELS = {
+    viewed: "Opened documents",
+    verified: "Marked verified",
+    rejected: "Marked rejected",
+};
+
+// The 50 most recent entries of the verification log, newest first. The security rules only
+// allow administrators to read it.
+export const getVerificationLog = async () => {
+    const recent = query(collection(db, "verificationLogs"), orderBy("at", "desc"), limit(50));
+    const snapshot = await getDocs(recent);
+    return snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
 }
 
 // Mark an organization "verified" or "rejected", and record when. The two uploaded files are

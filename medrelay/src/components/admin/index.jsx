@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Container } from "react-bootstrap";
+import { Button, Card, Container, Table } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useIsAdmin } from "../../contexts/authContext/useIsAdmin";
-import { ACCOUNT_TYPE_LABELS } from "../../firebase/profiles";
+import { ACCOUNT_TYPE_LABELS, getAllUserProfiles } from "../../firebase/profiles";
 import {
     getPendingOrganizations,
     getVerificationDocumentUrl,
+    getVerificationLog,
     getVerificationRecord,
     logDocumentsViewed,
     reviewOrganization,
     VERIFICATION_DOCUMENTS,
+    VERIFICATION_LOG_ACTION_LABELS,
 } from "../../firebase/verification";
 import VerificationBadge from "../verification/VerificationBadge";
 import "./admin.css";
@@ -20,9 +22,16 @@ function formatDate(timestamp) {
     return timestamp.toDate().toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
+// A log entry's time is a Firestore Timestamp; turn it into a readable date and time.
+function formatDateTime(timestamp) {
+    if (!timestamp?.toDate) return "Unknown time";
+    return timestamp.toDate().toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
 // One organization on the review list: who sent it, its documents, and the two decisions.
-// onReviewed runs after a decision is saved.
-function OrganizationRow({ organization, onReviewed }) {
+// onReviewed runs after a decision is saved. onLogged runs after this row adds an entry to the
+// verification log.
+function OrganizationRow({ organization, onReviewed, onLogged }) {
     // Stays null until "View documents" is pressed.
     const [documents, setDocuments] = useState(null);
     const [isLoadingDocuments, setIsLoadingDocuments] = useState(false);
@@ -46,6 +55,7 @@ function OrganizationRow({ organization, onReviewed }) {
         try {
             // Write the log entry first. If it cannot be saved, the documents are not opened.
             await logDocumentsViewed(organization.uid);
+            onLogged();
             const record = await getVerificationRecord(organization.uid);
             const links = [];
             for (const { type, label } of VERIFICATION_DOCUMENTS) {
@@ -150,8 +160,9 @@ function OrganizationRow({ organization, onReviewed }) {
     );
 }
 
-// The organizations waiting for review. Only shown to administrators.
-function ReviewList() {
+// The organizations waiting for review. Only shown to administrators. onLogged runs each time
+// this list adds an entry to the verification log.
+function ReviewList({ onLogged }) {
     const [organizations, setOrganizations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -183,6 +194,8 @@ function ReviewList() {
         setOrganizations((current) => current.map((organization) => (
             organization.uid === uid ? { ...organization, verificationStatus: decision } : organization
         )));
+        // The decision was written to the verification log too.
+        onLogged();
     }
 
     return (
@@ -199,9 +212,93 @@ function ReviewList() {
                 <p>No organizations are waiting for review.</p>
             )}
             {organizations.map((organization) => (
-                <OrganizationRow key={organization.uid} organization={organization} onReviewed={handleReviewed} />
+                <OrganizationRow
+                    key={organization.uid}
+                    organization={organization}
+                    onReviewed={handleReviewed}
+                    onLogged={onLogged}
+                />
             ))}
         </>
+    );
+}
+
+// The verification log: which administrator opened an organization's documents or decided on
+// it, and when. version goes up when this page adds an entry, which loads the list again.
+function ReviewHistory({ version }) {
+    const [entries, setEntries] = useState([]);
+    // Every profile by user ID, to show names instead of IDs.
+    const [profilesById, setProfilesById] = useState({});
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        let active = true;
+
+        async function loadHistory() {
+            try {
+                const [log, profiles] = await Promise.all([getVerificationLog(), getAllUserProfiles()]);
+                if (active) {
+                    setEntries(log);
+                    setProfilesById(Object.fromEntries(profiles.map((profile) => [profile.uid, profile])));
+                    setError("");
+                }
+            } catch (err) {
+                console.error("Error loading review history:", err);
+                if (active) setError("Unable to load the review history.");
+            } finally {
+                if (active) setLoading(false);
+            }
+        }
+
+        loadHistory();
+
+        return () => {
+            active = false;
+        };
+    }, [version]);
+
+    return (
+        <section className="admin_history text-start">
+            <h2 className="admin_subtitle">Review history</h2>
+            <p className="text-muted small mb-3">
+                The last 50 times an administrator opened an organization's documents or made a decision.
+            </p>
+
+            {loading && <p role="status">Loading review history...</p>}
+            {error && <p role="alert" className="text-danger">{error}</p>}
+            {!loading && !error && entries.length === 0 && <p>Nothing has been logged yet.</p>}
+            {entries.length > 0 && (
+                <Table responsive size="sm">
+                    <thead>
+                        <tr>
+                            <th>When</th>
+                            <th>Administrator</th>
+                            <th>Action</th>
+                            <th>Organization</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {entries.map((entry) => {
+                            const administrator = profilesById[entry.adminId];
+                            const organization = profilesById[entry.organizationId];
+                            return (
+                                <tr key={entry.id}>
+                                    <td>{formatDateTime(entry.at)}</td>
+                                    <td>{administrator?.name || "Unknown administrator"}</td>
+                                    <td>{VERIFICATION_LOG_ACTION_LABELS[entry.action] || "Unknown action"}</td>
+                                    <td>
+                                        <Link to={`/profile/${entry.organizationId}`}>
+                                            {organization?.organization || organization?.name || "Unknown organization"}
+                                        </Link>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </Table>
+            )}
+        </section>
     );
 }
 
@@ -209,6 +306,12 @@ function ReviewList() {
 // anything. The security rules protect the documents and the decisions either way.
 function Admin() {
     const { isAdmin, checking } = useIsAdmin();
+    // Goes up by one each time this page adds to the verification log, so the history reloads.
+    const [logVersion, setLogVersion] = useState(0);
+
+    function handleLogged() {
+        setLogVersion((current) => current + 1);
+    }
 
     return (
         <Container className="admin_container">
@@ -216,7 +319,12 @@ function Admin() {
 
             {checking && <p role="status">Checking your account...</p>}
             {!checking && !isAdmin && <p>Only administrators can open this page.</p>}
-            {!checking && isAdmin && <ReviewList />}
+            {!checking && isAdmin && (
+                <>
+                    <ReviewList onLogged={handleLogged} />
+                    <ReviewHistory version={logVersion} />
+                </>
+            )}
         </Container>
     );
 }
