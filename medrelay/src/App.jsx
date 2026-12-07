@@ -3,6 +3,7 @@ import { Button, Container, Nav, Navbar } from "react-bootstrap";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import Login from "./components/auth/login";
+import ResetPassword from "./components/auth/reset";
 import SignUp from "./components/auth/signup";
 import VerifyEmail from "./components/auth/verify";
 import { useAuth } from "./contexts/authContext/useAuth";
@@ -49,6 +50,7 @@ return (
     <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
     </BrowserRouter>
@@ -118,6 +120,7 @@ return (
         <Route path="/admin" element={<Admin />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
+        <Route path="/reset-password" element={<Navigate to="/" replace />} />
         </Routes>
     </Container>
 </BrowserRouter>

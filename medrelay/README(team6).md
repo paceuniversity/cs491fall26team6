@@ -20,6 +20,7 @@ This application is a medical supply redistribution platform designed to connect
 ### 2. Login/Logout Authentication – Martin
 - User login and logout functionality.
 - Account creation (sign up) with a user profile saved in Firestore.
+- Password reset by email from the login page.
 - User authentication and account access using Firebase firestore.
 
 ### 3. Donate Page – Jordan
@@ -92,6 +93,8 @@ medrelay/
 │   │   │   ├── login/
 │   │   │   │   ├── index.jsx
 │   │   │   │   └── login.css
+│   │   │   ├── reset/
+│   │   │   │   └── index.jsx
 │   │   │   └── signup/
 │   │   │       ├── index.jsx
 │   │   │       └── signup.css

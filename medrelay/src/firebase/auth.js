@@ -1,6 +1,6 @@
 import { auth } from "./firebase";
 
-import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 
 export const doSignInWithGoogle = () => {
     return signInWithPopup(auth, new GoogleAuthProvider());
@@ -22,6 +22,11 @@ export const doSignOut = () => {
 // verified once they click it.
 export const doSendEmailVerification = (user) => {
     return sendEmailVerification(user);
+}
+
+// Emails a link that opens a Firebase page where the owner of this address chooses a new password.
+export const doSendPasswordResetEmail = (email) => {
+    return sendPasswordResetEmail(auth, email);
 }
 
 // Asks Firebase for the latest details of the signed-in account and returns true if its email
@@ -51,6 +56,7 @@ const AUTH_ERROR_MESSAGES = {
     "auth/user-not-found": "Incorrect email or password.",
     "auth/invalid-email": "Please enter a valid email address.",
     "auth/missing-password": "Please enter your password.",
+    "auth/missing-email": "Please enter your email address.",
     "auth/email-already-in-use": "An account with this email already exists. Try signing in instead.",
     "auth/weak-password": "Password must be at least 6 characters.",
     "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.",
