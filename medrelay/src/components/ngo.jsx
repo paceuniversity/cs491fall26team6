@@ -1,11 +1,12 @@
 import { collection, getDocs, getFirestore } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Col, Container, Form, Row } from "react-bootstrap";
-import RequestTransportModal from "./RequestTransportModal";
-import AddShiftButton from "./AddShiftButton";
+import ngoVideo from "../assets/medical-supply-packing.mp4";
 import image from "../assets/ngo-community.png";
 import { app } from "../firebase/firebase";
+import AddShiftButton from "./AddShiftButton";
 import "./ngo.css";
+import RequestTransportModal from "./RequestTransportModal";
 import { filterSupplies } from "./supplyFilters.jsx";
 import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
 import { createSupplyRequest, setSupplyRequestCompleted, undoSupplyRequest, updateSupplyRequest } from "./supplyRequestsStore";
@@ -13,7 +14,15 @@ import SupplyRequestsTable from "./SupplyRequestsTable";
 import VerifiedOrganizationOnly from "./verification/VerifiedOrganizationOnly";
 const db = getFirestore(app);
 
+function subscribeToMotionPreference(onChange) {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    preference.addEventListener('change', onChange);
+    return () => preference.removeEventListener('change', onChange);
+}
+
 function Ngo() {
+    const reducedMotion = useSyncExternalStore(subscribeToMotionPreference,
+        () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => true);
     const [search, setSearch] = useState("");
     const [browseAll, setBrowseAll] = useState(false);
     const [supplies, setSupplies] = useState([]);
@@ -189,14 +198,22 @@ function Ngo() {
             <Row className="align-items-center">
                 <Col xs={12} className="text-start ngo_content">
                     <header className="ngo_dashboard_header">
-                        <span className="ngo_workspace_label">NGO workspace</span>
-                        <h1 className="ngo_font">Supplies & requests</h1>
-                        <p>Find supplies. Share what you need.</p>
-                        <div className="ngo_overview" aria-label="Inventory overview">
-                            <div><strong>{loading || error ? "—" : supplies.length}</strong><span>Supply listings</span></div>
-                            <div><strong>{loading || error ? "—" : types.length}</strong><span>Supply types</span></div>
-                            <a href="#ngo-search-heading">Find supplies <span aria-hidden="true">↗</span></a>
+                        <div className="ngo_header_copy">
+                            <span className="ngo_workspace_label">NGO workspace</span>
+                            <h1 className="ngo_font">Supplies & requests</h1>
+                            <p>Find supplies. Share what you need.</p>
+                            <div className="ngo_overview" aria-label="Inventory overview">
+                                <div><strong>{loading || error ? "—" : supplies.length}</strong><span>Supply listings</span></div>
+                                <div><strong>{loading || error ? "—" : types.length}</strong><span>Supply types</span></div>
+                                <a href="#ngo-search-heading">Find supplies <span aria-hidden="true">↗</span></a>
+                            </div>
                         </div>
+                        <figure className="ngo_hero_video">
+                            <video src={ngoVideo}
+                                aria-label="Volunteers packing medical supplies"
+                                autoPlay={!reducedMotion} muted loop playsInline
+                                controls={reducedMotion} preload="metadata" />
+                        </figure>
                     </header>
     
                     <section className="ngo_region" aria-labelledby="ngo-volunteers-heading">
