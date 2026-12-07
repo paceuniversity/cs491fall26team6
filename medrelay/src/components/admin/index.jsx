@@ -7,6 +7,7 @@ import {
     getPendingOrganizations,
     getVerificationDocumentUrl,
     getVerificationRecord,
+    logDocumentsViewed,
     reviewOrganization,
     VERIFICATION_DOCUMENTS,
 } from "../../firebase/verification";
@@ -43,6 +44,8 @@ function OrganizationRow({ organization, onReviewed }) {
         setIsLoadingDocuments(true);
         setError("");
         try {
+            // Write the log entry first. If it cannot be saved, the documents are not opened.
+            await logDocumentsViewed(organization.uid);
             const record = await getVerificationRecord(organization.uid);
             const links = [];
             for (const { type, label } of VERIFICATION_DOCUMENTS) {

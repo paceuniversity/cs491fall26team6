@@ -1,4 +1,5 @@
 import {
+    addDoc,
     Bytes,
     collection,
     doc,
@@ -9,7 +10,7 @@ import {
     where,
     writeBatch,
 } from "firebase/firestore";
-import { db } from "./firebase";
+import { auth, db } from "./firebase";
 
 // Organization verification.
 //
@@ -22,6 +23,7 @@ import { db } from "./firebase";
 //   verifications/{uid}                when it was submitted, and a list describing the two files. Private.
 //   verifications/{uid}/files/{type}   the files themselves. Private. Removed once an administrator decides.
 //   admins/{uid}                       marks an administrator. Added by hand in the Firebase console.
+//   verificationLogs/{id}              who opened or decided on which organization, and when. Administrators only.
 
 // The two documents an organization has to upload.
 export const VERIFICATION_DOCUMENTS = [
@@ -110,9 +112,27 @@ export const getPendingOrganizations = async () => {
         .sort((a, b) => (a.organization || "").localeCompare(b.organization || ""));
 }
 
+// One entry for the verification log: which administrator did what, for which organization,
+// and when. action is "viewed", "verified" or "rejected". The security rules only accept an
+// entry under the signed-in administrator's own user ID, and entries can never be changed.
+function newLogEntry(organizationId, action) {
+    return {
+        adminId: auth.currentUser.uid,
+        organizationId,
+        action,
+        at: serverTimestamp(),
+    };
+}
+
+// Record that the signed-in administrator opened an organization's documents.
+export const logDocumentsViewed = (organizationId) => {
+    return addDoc(collection(db, "verificationLogs"), newLogEntry(organizationId, "viewed"));
+}
+
 // Mark an organization "verified" or "rejected", and record when. The two uploaded files are
 // removed in the same save, because they are not needed once the review is done. Their names
-// stay in the verification record. The security rules only allow administrators to do this.
+// stay in the verification record. The decision is also written to the verification log.
+// The security rules only allow administrators to do this.
 export const reviewOrganization = (uid, decision) => {
     const batch = writeBatch(db);
     batch.update(doc(db, "users", uid), {
@@ -122,5 +142,6 @@ export const reviewOrganization = (uid, decision) => {
     for (const { type } of VERIFICATION_DOCUMENTS) {
         batch.delete(doc(db, "verifications", uid, "files", type));
     }
+    batch.set(doc(collection(db, "verificationLogs")), newLogEntry(uid, decision));
     return batch.commit();
 }
