@@ -1,5 +1,7 @@
 import { importLibrary, setOptions } from "@googlemaps/js-api-loader";
 import { useEffect, useRef, useState } from "react";
+import { Button, Card, ListGroup } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import "./DisasterMap.css";
 // Load the Google Maps API key from the environment variable. This is set in .env.local and not committed to source control.
 const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -9,6 +11,7 @@ setOptions({ key: apiKey, v: "weekly" });
 function DisasterMap() {
     const mapRef = useRef(null);
     const googleMapRef = useRef(null);
+    const markersRef = useRef(new Map());
     const [mapTools, setMapTools] = useState(null);
     const [error, setError] = useState("");
     const [reports, setReports] = useState(null);
@@ -96,6 +99,7 @@ useEffect(() => {
 if (!mapTools || !reports) return;
 const { map, InfoWindow, AdvancedMarkerElement } = mapTools;
 const infoWindow = new InfoWindow();
+markersRef.current = new Map();
 const markers = reports.disasters
     .filter((event) => filter === "all" || event.isCurrent)
     .map((event) => {
@@ -104,6 +108,7 @@ const markers = reports.disasters
         position: { lat: event.latitude, lng: event.longitude },
         title: event.title,
     });
+    markersRef.current.set(event.id, marker);
     marker.addListener("click", () => {
         const content = document.createElement("div");
         const title = document.createElement("strong");
@@ -128,8 +133,20 @@ const markers = reports.disasters
 return () => {
     infoWindow.close();
     markers.forEach((marker) => { marker.map = null; });
+    markersRef.current = new Map();
 };
 }, [mapTools, reports, filter]);
+
+// Pan and zoom the map to a disaster's pin when its list item is activated.
+function focusDisaster(event) {
+if (!googleMapRef.current) return;
+googleMapRef.current.setCenter({ lat: event.latitude, lng: event.longitude });
+googleMapRef.current.setZoom(6);
+const marker = markersRef.current.get(event.id);
+if (marker && window.google?.maps?.event) {
+    window.google.maps.event.trigger(marker, "click");
+}
+}
 
 function useCurrentLocation() {
 if (!navigator.geolocation) {
@@ -153,7 +170,8 @@ navigator.geolocation.getCurrentPosition(
 );
 }
 
-const visibleCount = reports?.disasters.filter((event) => filter === "all" || event.isCurrent).length || 0;
+const visibleDisasters = reports?.disasters.filter((event) => filter === "all" || event.isCurrent) || [];
+const visibleCount = visibleDisasters.length;
 
 return (
 <section className="disaster-map" aria-labelledby="disaster-map-title">
@@ -184,7 +202,54 @@ return (
         {" · "}Last refreshed: {reports.refreshedAt.toLocaleString()}
         {visibleCount === 0 && " · No matching events in these results."}
     </p>}
-    <div ref={mapRef} className="disaster-map-frame" aria-label="Google disaster map" />
+    <div className="disaster-map-layout">
+        <div ref={mapRef} className="disaster-map-frame" aria-label="Google disaster map" />
+        <Card className="disaster-list" aria-label="Worldwide disaster list">
+        <Card.Header as="h2" className="disaster-list-title">Worldwide disasters</Card.Header>
+        {visibleCount === 0
+            ? <Card.Body className="disaster-list-empty">No matching events in these results.</Card.Body>
+            : <ListGroup variant="flush" className="disaster-list-group">
+            {visibleDisasters.map((event) => (
+                <ListGroup.Item key={event.id} className="disaster-list-item">
+                <button
+                    type="button"
+                    className="disaster-list-focus"
+                    onClick={() => focusDisaster(event)}
+                    title="Show this event on the map"
+                >
+                    <span className="disaster-list-name">{event.title}</span>
+                    <span className="disaster-list-meta">
+                    {event.country || "Unknown location"}
+                    {event.alertLevel ? ` · ${event.alertLevel} alert` : ""}
+                    {event.isCurrent ? " · Current" : ""}
+                    </span>
+                    {event.eventDate && (
+                    <span className="disaster-list-date">Started {event.eventDate.slice(0, 10)}</span>
+                    )}
+                </button>
+                <div className="disaster-list-actions">
+                    <Button
+                    as={Link}
+                    to="/ngo"
+                    state={{ disaster: {
+                        title: event.title,
+                        country: event.country,
+                        alertLevel: event.alertLevel,
+                        eventDate: event.eventDate,
+                        latitude: event.latitude,
+                        longitude: event.longitude,
+                    } }}
+                    size="sm"
+                    variant="primary"
+                    >
+                    View details
+                    </Button>
+                </div>
+                </ListGroup.Item>
+            ))}
+            </ListGroup>}
+        </Card>
+    </div>
     </>}
     <p className="disaster-map-link">
     Data: <a href="https://www.gdacs.org/" target="_blank" rel="noopener noreferrer">Global Disaster Awareness and Coordination System, GDACS</a>.

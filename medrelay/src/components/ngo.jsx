@@ -1,11 +1,13 @@
 import { collection, getDocs, getFirestore } from "firebase/firestore";
-import { useEffect, useState } from "react";
-import { Button, Col, Container, Form, Row } from "react-bootstrap";
-import RequestTransportModal from "./RequestTransportModal";
-import AddShiftButton from "./AddShiftButton";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Alert, Button, Col, Container, Form, Row } from "react-bootstrap";
+import { useLocation } from "react-router-dom";
+import ngoVideo from "../assets/medical-supply-packing.mp4";
 import image from "../assets/ngo-community.png";
 import { app } from "../firebase/firebase";
+import AddShiftButton from "./AddShiftButton";
 import "./ngo.css";
+import RequestTransportModal from "./RequestTransportModal";
 import { filterSupplies } from "./supplyFilters.jsx";
 import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
 import { createSupplyRequest, setSupplyRequestCompleted, undoSupplyRequest, updateSupplyRequest } from "./supplyRequestsStore";
@@ -13,7 +15,18 @@ import SupplyRequestsTable from "./SupplyRequestsTable";
 import VerifiedOrganizationOnly from "./verification/VerifiedOrganizationOnly";
 const db = getFirestore(app);
 
+function subscribeToMotionPreference(onChange) {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    preference.addEventListener('change', onChange);
+    return () => preference.removeEventListener('change', onChange);
+}
+
 function Ngo() {
+    const reducedMotion = useSyncExternalStore(subscribeToMotionPreference,
+        () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => true);
+    const routerLocation = useLocation();
+    const disasterContext = routerLocation.state?.disaster ?? null;
+    const [showDisasterContext, setShowDisasterContext] = useState(true);
     const [search, setSearch] = useState("");
     const [browseAll, setBrowseAll] = useState(false);
     const [supplies, setSupplies] = useState([]);
@@ -149,7 +162,7 @@ function Ngo() {
     const hasFilters = Boolean(search.trim() || type || minQuantity || maxDistance);
     const showResults = hasFilters || browseAll;
 
-    function useLocation() {
+    function useMyLocation() {
         setLocationError("");
         if (!navigator.geolocation) {
             setLocationError("Location is unavailable in this browser.");
@@ -181,6 +194,22 @@ function Ngo() {
 
     return (
         <Container className="ngo_container" style={{ "--ngo-image": `url(${image})` }}>
+            {disasterContext && showDisasterContext && (
+                <Alert variant="info" dismissible onClose={() => setShowDisasterContext(false)}
+                    className="ngo_disaster_context" aria-label="Disaster context from map">
+                    <Alert.Heading as="h2" className="h5">{disasterContext.title || "Disaster details"}</Alert.Heading>
+                    <dl className="ngo_disaster_context_details">
+                        <div><dt>Country</dt><dd>{disasterContext.country || "Unknown"}</dd></div>
+                        <div><dt>Alert level</dt><dd>{disasterContext.alertLevel || "Unknown"}</dd></div>
+                        <div><dt>Date</dt><dd>{disasterContext.eventDate?.slice(0, 10) || "Unknown"}</dd></div>
+                        <div><dt>Location</dt><dd>
+                            {typeof disasterContext.latitude === "number" && typeof disasterContext.longitude === "number"
+                                ? `${disasterContext.latitude.toFixed(4)}, ${disasterContext.longitude.toFixed(4)}`
+                                : "Unknown"}
+                        </dd></div>
+                    </dl>
+                </Alert>
+            )}
             {transportRequest && <RequestTransportModal key={transportRequest.id} request={transportRequest}
                 onHide={() => setTransportRequest(null)} onSaved={() => {
                     setTransportRequest(null);
@@ -189,14 +218,22 @@ function Ngo() {
             <Row className="align-items-center">
                 <Col xs={12} className="text-start ngo_content">
                     <header className="ngo_dashboard_header">
-                        <span className="ngo_workspace_label">NGO workspace</span>
-                        <h1 className="ngo_font">Supplies & requests</h1>
-                        <p>Find supplies. Share what you need.</p>
-                        <div className="ngo_overview" aria-label="Inventory overview">
-                            <div><strong>{loading || error ? "—" : supplies.length}</strong><span>Supply listings</span></div>
-                            <div><strong>{loading || error ? "—" : types.length}</strong><span>Supply types</span></div>
-                            <a href="#ngo-search-heading">Find supplies <span aria-hidden="true">↗</span></a>
+                        <div className="ngo_header_copy">
+                            <span className="ngo_workspace_label">NGO workspace</span>
+                            <h1 className="ngo_font">Supplies & requests</h1>
+                            <p>Find supplies. Share what you need.</p>
+                            <div className="ngo_overview" aria-label="Inventory overview">
+                                <div><strong>{loading || error ? "—" : supplies.length}</strong><span>Supply listings</span></div>
+                                <div><strong>{loading || error ? "—" : types.length}</strong><span>Supply types</span></div>
+                                <a href="#ngo-search-heading">Find supplies <span aria-hidden="true">↗</span></a>
+                            </div>
                         </div>
+                        <figure className="ngo_hero_video">
+                            <video src={ngoVideo}
+                                aria-label="Volunteers packing medical supplies"
+                                autoPlay={!reducedMotion} muted loop playsInline
+                                controls={reducedMotion} preload="metadata" />
+                        </figure>
                     </header>
     
                     <section className="ngo_region" aria-labelledby="ngo-volunteers-heading">
@@ -306,7 +343,7 @@ function Ngo() {
                                 </Col>
                             </Row>
                             <div className="ngo_filter_actions">
-                                <Button variant="outline-primary" onClick={useLocation} disabled={locating}>
+                                <Button variant="outline-primary" onClick={useMyLocation} disabled={locating}>
                                     {locating ? "Getting location..." : origin ? "Update my location" : "Use my location"}
                                 </Button>
                                 <Button variant="outline-secondary" onClick={clearFilters}>Clear filters</Button>
