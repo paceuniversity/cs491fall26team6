@@ -6,7 +6,6 @@ import {
     getDocs,
     query,
     serverTimestamp,
-    updateDoc,
     where,
     writeBatch,
 } from "firebase/firestore";
@@ -21,7 +20,7 @@ import { db } from "./firebase";
 // Where things are saved, all keyed by the account's user ID:
 //   users/{uid}.verificationStatus     "pending", "verified" or "rejected". Public, shown as a badge.
 //   verifications/{uid}                when it was submitted, and a list describing the two files. Private.
-//   verifications/{uid}/files/{type}   the files themselves. Private.
+//   verifications/{uid}/files/{type}   the files themselves. Private. Removed once an administrator decides.
 //   admins/{uid}                       marks an administrator. Added by hand in the Firebase console.
 
 // The two documents an organization has to upload.
@@ -111,11 +110,17 @@ export const getPendingOrganizations = async () => {
         .sort((a, b) => (a.organization || "").localeCompare(b.organization || ""));
 }
 
-// Mark an organization "verified" or "rejected", and record when. The security rules only
-// allow administrators to do this.
+// Mark an organization "verified" or "rejected", and record when. The two uploaded files are
+// removed in the same save, because they are not needed once the review is done. Their names
+// stay in the verification record. The security rules only allow administrators to do this.
 export const reviewOrganization = (uid, decision) => {
-    return updateDoc(doc(db, "users", uid), {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "users", uid), {
         verificationStatus: decision,
         verificationReviewedAt: serverTimestamp(),
     });
+    for (const { type } of VERIFICATION_DOCUMENTS) {
+        batch.delete(doc(db, "verifications", uid, "files", type));
+    }
+    return batch.commit();
 }

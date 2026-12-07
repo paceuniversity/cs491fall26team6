@@ -65,6 +65,9 @@ function OrganizationRow({ organization, onReviewed }) {
         setError("");
         try {
             await reviewOrganization(organization.uid, decision);
+            // The files were removed with the decision, so let go of the copies this page opened.
+            documentUrls.current.forEach((url) => URL.revokeObjectURL(url));
+            documentUrls.current.length = 0;
             onReviewed(organization.uid, decision);
         } catch (err) {
             console.error("Error saving review:", err);
@@ -75,6 +78,8 @@ function OrganizationRow({ organization, onReviewed }) {
     }
 
     const status = organization.verificationStatus;
+    // Once a decision is saved, the organization's files are gone.
+    const isReviewed = status === "verified" || status === "rejected";
 
     return (
         <Card className="admin_row">
@@ -96,22 +101,28 @@ function OrganizationRow({ organization, onReviewed }) {
                         {documents.links.map(({ type, label, file }) => (
                             <li key={type}>
                                 {label}:{" "}
-                                {file ? (
+                                {!file && "Not uploaded"}
+                                {file && isReviewed && file.name}
+                                {file && !isReviewed && (
                                     <a href={file.url} target="_blank" rel="noopener noreferrer">
                                         {file.name}
                                     </a>
-                                ) : (
-                                    "Not uploaded"
                                 )}
                             </li>
                         ))}
                     </ul>
                 )}
 
+                {isReviewed && (
+                    <p className="text-muted small mb-3">
+                        This organization's documents were removed when the decision was saved.
+                    </p>
+                )}
+
                 {error && <p role="alert" className="text-danger mb-3">{error}</p>}
 
                 <div className="d-flex flex-wrap gap-2">
-                    {!documents && (
+                    {!documents && !isReviewed && (
                         <Button variant="outline-primary" onClick={handleViewDocuments} disabled={isLoadingDocuments}>
                             {isLoadingDocuments ? "Loading documents..." : "View documents"}
                         </Button>
@@ -176,7 +187,7 @@ function ReviewList() {
             <p className="mb-2">Open each organization's documents, then mark it verified or rejected.</p>
             <p className="text-muted small mb-4">
                 A reviewed organization stays on this list until you leave the page, in case you need to
-                change your decision.
+                change your decision. Its documents are removed as soon as you decide.
             </p>
 
             {loading && <p role="status">Loading organizations...</p>}

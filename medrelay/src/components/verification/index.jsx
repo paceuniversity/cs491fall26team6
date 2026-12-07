@@ -188,6 +188,11 @@ function OrganizationVerification() {
                                             );
                                         })}
                                     </ul>
+                                    {(status === "verified" || status === "rejected") && (
+                                        <p className="text-muted small mb-3">
+                                            The files themselves were removed after the review. Only their names are kept.
+                                        </p>
+                                    )}
                                 </>
                             )}
 
