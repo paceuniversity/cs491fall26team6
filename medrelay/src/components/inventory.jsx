@@ -23,6 +23,11 @@ import { Badge, Card, Col, Container, Form, Pagination, Row, Table, Button } fro
 import AddSupplyModal from './AddSupplyModal';
 import SupplyRequestsTable from './SupplyRequestsTable';
 import RemoveSupplyModal from './RemoveSupplyModal';
+import TransferSupplyModal from './TransferSupplyModal';
+import TransferHistory from './TransferHistory';
+import { getAllTransfers, recordTransfer } from '../firebase/transfers';
+import { getStatus, getStatusRank, parseDate, STATUSES } from './supplyStatus';
+import { Link } from 'react-router-dom';
 
 const features = tableFeatures({
     columnFilteringFeature,
@@ -89,35 +94,9 @@ const columns = helper.columns([
     }),
 ]);
 
-function getStatusRank(label) {
-    return STATUSES.findIndex((status) => status.label === label);
-}
-
 function StatusBadge({ label }) {
     const status = STATUSES[getStatusRank(label)];
     return <Badge bg={status.bg} text={status.text}>{label}</Badge>;
-}
-
-//ordered from most to least urgent, which is also the sort order for the Status column
-const STATUSES = [
-    { label: 'Expired', bg: 'danger' },
-    { label: 'Out of Stock', bg: 'dark' },
-    { label: 'Expiring Soon', bg: 'warning', text: 'dark' },
-    { label: 'Low Stock', bg: 'info', text: 'dark' },
-    { label: 'In Stock', bg: 'success' },
-];
-
-// Each item gets one status: the most urgent one that applies
-function getStatus(item) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const daysLeft = (parseDate(item.expirationDate) - today) / MS_PER_DAY;
-
-    if (daysLeft < 0) return 'Expired';
-    if (item.count === 0) return 'Out of Stock';
-    if (daysLeft <= EXPIRING_SOON_DAYS) return 'Expiring Soon';
-    if (item.count < item.minCount) return 'Low Stock';
-    return 'In Stock';
 }
 
 const initialState = {
@@ -126,14 +105,6 @@ const initialState = {
 };
 
 const getRowId = (item) => item.id;
-
-const EXPIRING_SOON_DAYS = 90;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-//T00:00:00 keeps the date in local time
-function parseDate(dateString) {
-    return new Date(`${dateString}T00:00:00`);
-}
 
 export default function Inventory() {
     const [inventory, setInventory] = useState([]);
@@ -144,6 +115,11 @@ export default function Inventory() {
     const [supplyToRemove, setSupplyToRemove] = useState(null);
     //the item being edited, or null when the edit modal is closed
     const [supplyToEdit, setSupplyToEdit] = useState(null);
+    //the item being sent to another organization, or null when the transfer modal is closed
+    const [supplyToTransfer, setSupplyToTransfer] = useState(null);
+    const [transfers, setTransfers] = useState([]);
+    const [transfersLoading, setTransfersLoading] = useState(true);
+    const [transfersError, setTransfersError] = useState('');
     const { currentUser } = useAuth();
 
     //only the user who added an item may edit or remove it (matches the Firestore rules)
@@ -165,6 +141,33 @@ export default function Inventory() {
         await removeSupply(supply.id);
         setInventory((items) => items.filter((item) => item.id !== supply.id));
     };
+
+    const handleTransfer = async (details) => {
+        const { remaining, ...transfer } = await recordTransfer(details);
+        setInventory((items) => items.map((item) =>
+            item.id === details.supply.id ? { ...item, count: remaining } : item));
+        setTransfers((list) => [transfer, ...list]);
+    };
+
+    useEffect(() => {
+        let active = true;
+
+        getAllTransfers()
+            .then((list) => {
+                if (active) setTransfers(list);
+            })
+            .catch((err) => {
+                console.error('Error fetching transfers:', err);
+                if (active) setTransfersError('Unable to load transfer history.');
+            })
+            .finally(() => {
+                if (active) setTransfersLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, []);
 
     useEffect(() => {
         let active = true;
@@ -216,7 +219,10 @@ export default function Inventory() {
         <Container className="inventory_page">
             <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h1 className="inventory_title">Donation Inventory</h1>
-                <Button onClick={() => setShowAddModal(true)}>+ Add item</Button>
+                <div className="d-flex gap-2">
+                    <Button as={Link} to="/inventory/report" variant="outline-primary">Donation report</Button>
+                    <Button onClick={() => setShowAddModal(true)}>+ Add item</Button>
+                </div>
             </div>
             <SupplyRequestsTable title="Supplies needed by organizations" />
 
@@ -314,6 +320,15 @@ export default function Inventory() {
                                 {canManage(row.original) && (
                                     <div className="d-inline-flex gap-2">
                                         <Button
+                                            variant="outline-success"
+                                            size="sm"
+                                            aria-label={`Send ${row.original.name} to another organization`}
+                                            disabled={row.original.count === 0}
+                                            onClick={() => setSupplyToTransfer(row.original)}
+                                        >
+                                            Send
+                                        </Button>
+                                        <Button
                                             variant="outline-primary"
                                             size="sm"
                                             aria-label={`Edit ${row.original.name}`}
@@ -361,6 +376,13 @@ export default function Inventory() {
                 </Pagination>
             </div>
 
+            <TransferHistory
+                transfers={transfers}
+                loading={transfersLoading}
+                error={transfersError}
+                currentUid={currentUser?.uid}
+            />
+
             <AddSupplyModal
                 show={showAddModal}
                 onHide={() => setShowAddModal(false)}
@@ -381,6 +403,14 @@ export default function Inventory() {
                 onHide={() => setSupplyToRemove(null)}
                 onRemove={handleRemove}
                 supply={supplyToRemove}
+            />
+
+            <TransferSupplyModal
+                show={supplyToTransfer !== null}
+                onHide={() => setSupplyToTransfer(null)}
+                onTransfer={handleTransfer}
+                supply={supplyToTransfer}
+                currentUid={currentUser?.uid}
             />
         </Container>
     );

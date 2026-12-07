@@ -1,4 +1,4 @@
-import { collection, getDocs, addDoc, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs, addDoc, deleteDoc, doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
 //supplies live in the "supplies" collection, one document per item. signed in users can add supplies from inventory page, and edit or remove the ones they added.
@@ -10,6 +10,7 @@ import { db } from "./firebase";
 //  count          number
 //  minCount       number
 //  expirationDate timestamp (or a "YYYY-MM-DD" string)
+//  createdAt      timestamp set by the server when the supply was donated (missing on older supplies)
 
 //turn a Firestore timestamp or date into a "YYYY-MM-DD" string in local time
 //returns null if
@@ -51,6 +52,7 @@ function toSupply(snapshot) {
         count: toNumber(data.count),
         minCount: toNumber(data.minCount),
         expirationDate: toDateString(data.expirationDate),
+        createdAt: typeof data.createdAt?.toDate === "function" ? data.createdAt.toDate() : null,
     };
 }
 
@@ -77,12 +79,12 @@ function toSupplyFields({ name, type, count, minCount, expirationDate, location 
 //add new supply document. returns in the same shape as getAllSupplies()
 export const addSupply = async (uid, fields) => {
     const supply = { ...toSupplyFields(fields), createdBy: uid };
-    const ref = await addDoc(collection(db, "supplies"), supply);
-    return { ...supply, id: ref.id};
+    const ref = await addDoc(collection(db, "supplies"), { ...supply, createdAt: serverTimestamp() });
+    return { ...supply, id: ref.id, createdAt: new Date() };
 }
 
 //change the fields of an existing supply, e.g. to fix a wrong expiration date.
-//createdBy is left as it is. returns the cleaned fields that were saved.
+//createdBy and createdAt are left as they are. returns the cleaned fields that were saved.
 //firestore rules only allow this for the user whose uid matches the supply's createdBy.
 export const updateSupply = async (supplyId, fields) => {
     if (!supplyId) throw new Error("updateSupply needs a supply id");
