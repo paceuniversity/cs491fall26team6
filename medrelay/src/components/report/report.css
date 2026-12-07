@@ -1,0 +1,73 @@
+.report_page {
+    padding-top: 32px;
+    padding-bottom: 48px;
+    text-align: left;
+}
+
+.report_page .report_title {
+    margin-bottom: 8px;
+    font-size: 40px;
+    letter-spacing: normal;
+    color: #21618c;
+}
+
+.report_header {
+    border-bottom: 2px solid #21618c;
+    padding-bottom: 12px;
+}
+
+.report_count {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #21618c;
+}
+
+.report_section {
+    margin-top: 28px;
+}
+
+/* Printing (and "Save as PDF"): show only the report itself, in black on white. */
+@media print {
+    @page {
+        margin: 14mm;
+    }
+
+    .app-navbar,
+    .report_controls {
+        display: none !important;
+    }
+
+    body,
+    .app-content,
+    .report_page {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: none !important;
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .report_page .card {
+        border: 1px solid #999;
+    }
+
+    .report_page .badge {
+        border: 1px solid #000;
+        color: #000 !important;
+        background: none !important;
+    }
+
+    .report_section {
+        break-inside: auto;
+    }
+
+    .report_section h3,
+    .report_page thead {
+        break-after: avoid;
+    }
+
+    .report_page tr {
+        break-inside: avoid;
+    }
+}

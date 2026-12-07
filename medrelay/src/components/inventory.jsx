@@ -26,6 +26,8 @@ import RemoveSupplyModal from './RemoveSupplyModal';
 import TransferSupplyModal from './TransferSupplyModal';
 import TransferHistory from './TransferHistory';
 import { getAllTransfers, recordTransfer } from '../firebase/transfers';
+import { getStatus, getStatusRank, parseDate, STATUSES } from './supplyStatus';
+import { Link } from 'react-router-dom';
 
 const features = tableFeatures({
     columnFilteringFeature,
@@ -92,35 +94,9 @@ const columns = helper.columns([
     }),
 ]);
 
-function getStatusRank(label) {
-    return STATUSES.findIndex((status) => status.label === label);
-}
-
 function StatusBadge({ label }) {
     const status = STATUSES[getStatusRank(label)];
     return <Badge bg={status.bg} text={status.text}>{label}</Badge>;
-}
-
-//ordered from most to least urgent, which is also the sort order for the Status column
-const STATUSES = [
-    { label: 'Expired', bg: 'danger' },
-    { label: 'Out of Stock', bg: 'dark' },
-    { label: 'Expiring Soon', bg: 'warning', text: 'dark' },
-    { label: 'Low Stock', bg: 'info', text: 'dark' },
-    { label: 'In Stock', bg: 'success' },
-];
-
-// Each item gets one status: the most urgent one that applies
-function getStatus(item) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const daysLeft = (parseDate(item.expirationDate) - today) / MS_PER_DAY;
-
-    if (daysLeft < 0) return 'Expired';
-    if (item.count === 0) return 'Out of Stock';
-    if (daysLeft <= EXPIRING_SOON_DAYS) return 'Expiring Soon';
-    if (item.count < item.minCount) return 'Low Stock';
-    return 'In Stock';
 }
 
 const initialState = {
@@ -129,14 +105,6 @@ const initialState = {
 };
 
 const getRowId = (item) => item.id;
-
-const EXPIRING_SOON_DAYS = 90;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-//T00:00:00 keeps the date in local time
-function parseDate(dateString) {
-    return new Date(`${dateString}T00:00:00`);
-}
 
 export default function Inventory() {
     const [inventory, setInventory] = useState([]);
@@ -251,7 +219,10 @@ export default function Inventory() {
         <Container className="inventory_page">
             <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h1 className="inventory_title">Donation Inventory</h1>
-                <Button onClick={() => setShowAddModal(true)}>+ Add item</Button>
+                <div className="d-flex gap-2">
+                    <Button as={Link} to="/inventory/report" variant="outline-primary">Donation report</Button>
+                    <Button onClick={() => setShowAddModal(true)}>+ Add item</Button>
+                </div>
             </div>
             <SupplyRequestsTable title="Supplies needed by organizations" />
 
