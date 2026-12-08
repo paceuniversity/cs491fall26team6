@@ -85,7 +85,7 @@ async function loadReports() {
         setReportStatus(data.coverage);
     } catch {
         if (!controller.signal.aborted) {
-            setReportStatus(`${failureMessage} Any previously loaded results remain on the map. Try Refresh reports again.`);
+            setReportStatus(`${failureMessage} Disaster pins could not be updated. Any previously loaded results remain on the map. Try Refresh reports again.`);
         }
     } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -212,7 +212,7 @@ return (
         <label>
         Show {" "}
         <select value={filter} onChange={(event) => { setFilter(event.target.value); changePage(0); }}>
-            <option value="all">All events in the past six months</option>
+            <option value="all">{reports?.partial ? "Available events (limited results)" : "All events in the past six months"}</option>
             <option value="current">Open NASA EONET events</option>
         </select>
         </label>
@@ -239,7 +239,7 @@ return (
         <Card className="disaster-list" aria-label="Worldwide disaster list">
         <Card.Header as="h2" className="disaster-list-title">Worldwide disasters</Card.Header>
         {visibleCount === 0
-            ? <Card.Body className="disaster-list-empty">No matching events in these results.</Card.Body>
+            ? <Card.Body className="disaster-list-empty">{loading ? "Loading disaster reports…" : !reports ? "Disaster reports could not load. Try Refresh reports." : "No matching events in these results."}</Card.Body>
             : <ListGroup ref={listRef} variant="flush" className="disaster-list-group">
             {visibleDisasters.map((event) => (
                 <ListGroup.Item

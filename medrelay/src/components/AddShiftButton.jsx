@@ -29,10 +29,10 @@ function useShiftPermission() {
     };
 }
 
-export default function AddShiftButton({ category, disaster = null, label = "+ Add shift" }) {
+export default function AddShiftButton({ category, disaster = null, label = "+ Add shift", variant = "primary" }) {
     const { allowed } = useShiftPermission();
     if (!allowed) return null;
-    return <Link className="btn btn-primary ms-sm-auto" to={`/ngo/shifts/new${category ? `?type=${encodeURIComponent(category)}` : ""}`} state={disaster ? { disaster } : null}>{label}</Link>;
+    return <Link className={`btn btn-${variant} ms-sm-auto`} to={`/ngo/shifts/new${category ? `?type=${encodeURIComponent(category)}` : ""}`} state={disaster ? { disaster } : null}>{label}</Link>;
 }
 
 export function AddShiftPage() {
@@ -41,16 +41,22 @@ export function AddShiftPage() {
     const navigate = useNavigate();
     const disaster = useLocation().state?.disaster ?? null;
     const ngoState = disaster ? { disaster } : null;
-    const [form, setForm] = useState(() => ({ title: disaster ? `Support: ${disaster.title || "Natural event"}`.slice(0, 120) : "", type: SHIFT_CATEGORIES.includes(params.get("type")) ? params.get("type") : "",
-        location: "", description: disaster ? [
-            `Event: ${disaster.title || "Natural event"}`,
-            disaster.disasterType && `Type: ${disaster.disasterType}`,
-            disaster.statusLabel && `Status: ${disaster.statusLabel}`,
-            disaster.eventDate && `Event date: ${disaster.eventDate.slice(0, 10)}`,
-            Number.isFinite(disaster.latitude) && Number.isFinite(disaster.longitude)
-                && `Event coordinates: ${disaster.latitude}, ${disaster.longitude}`,
-            disaster.sourceUrl?.startsWith("https://eonet.gsfc.nasa.gov/") && `Source: ${disaster.sourceUrl}`,
-        ].filter(Boolean).join("\n").slice(0, 1000) : "", capacity: "1", startTime: "", endTime: "" }));
+    const eventReference = disaster ? [
+        `Event: ${disaster.title || "Natural event"}`,
+        disaster.disasterType && `Type: ${disaster.disasterType}`,
+        disaster.statusLabel && `Status: ${disaster.statusLabel}`,
+        disaster.eventDate && `Event date: ${disaster.eventDate.slice(0, 10)}`,
+        Number.isFinite(disaster.latitude) && Number.isFinite(disaster.longitude)
+            && `Event coordinates: ${disaster.latitude}, ${disaster.longitude}`,
+        disaster.sourceUrl?.startsWith("https://eonet.gsfc.nasa.gov/") && `Source: ${disaster.sourceUrl}`,
+    ].filter(Boolean).join("\n").slice(0, 700) : "";
+    const [includeReference, setIncludeReference] = useState(Boolean(disaster));
+    const detailsLimit = 1000 - (includeReference ? eventReference.length + 2 : 0);
+    const [form, setForm] = useState(() => ({
+        title: disaster ? `Support: ${disaster.title || "Natural event"}`.slice(0, 120) : "",
+        type: SHIFT_CATEGORIES.includes(params.get("type")) ? params.get("type") : "",
+        location: "", description: "", capacity: "1", startTime: "", endTime: "",
+    }));
     const [saving, setSaving] = useState(false);
     const [created, setCreated] = useState(false);
     const [error, setError] = useState("");
@@ -68,7 +74,7 @@ export function AddShiftPage() {
         setSaving(true);
         setError("");
         try {
-            await createVolunteerShift(form, timezone);
+            await createVolunteerShift({ ...form, description: [form.description.trim(), includeReference && eventReference].filter(Boolean).join("\n\n") }, timezone);
             setCreated(true);
         } catch (err) {
             setError(err.code === "permission-denied"
@@ -95,11 +101,20 @@ export function AddShiftPage() {
         <Link className="volunteer-back" to="/ngo" state={ngoState}>← NGO portal</Link>
         <h1>Add volunteer shift</h1>
         <p className="text-muted">Post a shift for volunteers to join.</p>
-        {disaster && <p className="alert alert-info">Planning for <strong>{disaster.title}</strong>. Review the event reference in the details, then enter a confirmed meeting location, tasks, and schedule.</p>}
         <section className="volunteer-records">
             <Form onSubmit={submit}>
                     {error && <p role="alert" className="text-danger">{error}</p>}
                     <fieldset disabled={saving}>
+                        {disaster && <section className="shift-event-reference mb-4" aria-label="Selected event reference">
+                            <details>
+                                <summary>Event reference: <strong>{disaster.title}</strong></summary>
+                                <p className="mt-3 mb-2" style={{ whiteSpace: "pre-line" }}>{eventReference}</p>
+                            </details>
+                            <Form.Check className="mt-3" id="shift-include-reference" label="Include this event reference in the posted shift"
+                                checked={includeReference} onChange={(event) => setIncludeReference(event.target.checked)} />
+                        </section>}
+                        <h2 className="h5">Shift information</h2>
+                        <p className="text-muted small">Enter your own title, meeting location, tasks, and schedule, even when an event is selected.</p>
                         <Form.Group controlId="shift-title" className="mb-3">
                             <Form.Label>Shift title</Form.Label>
                             <Form.Control name="title" value={form.title || ""} onChange={change} required maxLength={120} placeholder="e.g. Pack medical supply kits" />
@@ -125,8 +140,11 @@ export function AddShiftPage() {
                             <Form.Control type="number" name="capacity" min="1" max="1000" step="1" value={form.capacity || ""} onChange={change} required />
                         </Form.Group>
                         <Form.Group controlId="shift-details">
-                            <Form.Label>Details (optional)</Form.Label>
-                            <Form.Control as="textarea" rows={3} name="description" value={form.description || ""} onChange={change} maxLength={1000} placeholder="What to bring, tasks, or required qualifications" />
+                            <Form.Label>Tasks and instructions (optional)</Form.Label>
+                            <Form.Control as="textarea" rows={3} name="description" value={form.description || ""} onChange={change} maxLength={detailsLimit} placeholder="Describe volunteer tasks, what to bring, and any required qualifications" />
+                            <Form.Text className={form.description.length > detailsLimit ? "text-danger" : "text-muted"}>
+                                {form.description.length}/{detailsLimit} characters available for your instructions.
+                            </Form.Text>
                         </Form.Group>
                     </fieldset>
                 <div className="d-flex justify-content-end gap-2 mt-4">

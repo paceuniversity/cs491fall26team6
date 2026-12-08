@@ -21,14 +21,20 @@ async function fetchJson(url) {
     return response.json();
 }
 
-async function loadEonet(from, to) {
+async function loadEonet(from, to, recentOnly = false) {
     const url = new URL(EONET_URL);
-    url.search = new URLSearchParams({ status: "all", start: from, end: to }).toString();
+    // NASA's bounded default feed can respond when historical queries time out.
+    url.search = new URLSearchParams(recentOnly
+        ? { limit: "100" }
+        : { status: "all", start: from, end: to }).toString();
     const data = await fetchJson(url);
     if (!Array.isArray(data.events)) throw new Error("Invalid EONET response");
     return data.events.flatMap((event) => {
         if (!event.id) return [];
-        const points = (event.geometry || []).filter((geometry) => validPoint(geometry) && isoDate(geometry.date))
+        const points = (event.geometry || []).filter((geometry) => {
+            const date = isoDate(geometry.date)?.slice(0, 10);
+            return validPoint(geometry) && date && (!recentOnly || (date >= from && date <= to));
+        })
             .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
         const latest = points.at(-1);
         if (!latest) return [];
@@ -69,13 +75,22 @@ export default async function handler(req, res) {
     start.setUTCDate(Math.min(day, lastDay));
     const from = start.toISOString().slice(0, 10);
     try {
-        const events = await loadEonet(from, to);
+        let events;
+        let partial = false;
+        try {
+            events = await loadEonet(from, to);
+        } catch {
+            events = await loadEonet(from, to, true);
+            partial = true;
+        }
         const disasters = [...new Map(events.map((event) => [event.id, event])).values()]
             .sort((a, b) => (b.eventDate || "").localeCompare(a.eventDate || ""));
         return res.status(200).json({
-            disasters, count: disasters.length, range: { from, to },
+            disasters, count: disasters.length, range: { from, to }, partial,
             fetchedAt: new Date().toISOString(),
-            coverage: "NASA EONET events with point locations. Coverage is not exhaustive; open or closed status does not establish recovery needs.",
+            coverage: partial
+                ? "Limited results: NASA's six-month history is unavailable. Showing matching locations from its 100 most recent open events; closed events are missing. Try Refresh reports to reload the full history. Open status does not establish recovery needs."
+                : "NASA EONET events with point locations. Coverage is not exhaustive; open or closed status does not establish recovery needs.",
         });
     } catch (error) {
         const timedOut = ["TimeoutError", "AbortError"].includes(error.name);

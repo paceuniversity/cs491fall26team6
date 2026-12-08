@@ -47,6 +47,8 @@ export default function RequestTransportModal({ request, onHide, onSaved }) {
             <Modal.Header closeButton={!saving}><Modal.Title>Arrange volunteer transport</Modal.Title></Modal.Header>
             <Modal.Body>
                 <p>Transport for <strong>{request.name}</strong></p>
+                {request.eventTitle && <p>Event: <strong>{request.eventTitle}</strong></p>}
+                {request.location && <p>Area needing supplies: <strong>{request.location}</strong></p>}
                 <p className="text-muted">Time: <strong>TBD</strong> — waiting for a donor to arrange supplies.</p>
                 {loading && !error && <p role="status">Loading transport details…</p>}
                 {error && <p role="alert" className="text-danger">{error}</p>}

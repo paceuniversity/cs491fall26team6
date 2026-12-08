@@ -529,7 +529,19 @@
     .ngo_overview a { margin-left: 0; width: 100%; }
     .ngo_filter_disclosure > summary span { display: block; margin: 4px 0 0; }
 }
-#root .ngo_disaster_context { margin-bottom: 20px; border-radius: 14px; }
+#root .ngo_disaster_context { margin-bottom: 24px; padding: 18px 22px; border: 1px solid #a9c9ed; border-left: 5px solid #2464ad; background: #eaf3ff; border-radius: 14px; }
+.ngo_selected_location { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; color: #174c85; }
+.ngo_selected_location > svg { flex-shrink: 0; margin-top: 3px; }
+.ngo_selected_location > div { min-width: 0; overflow-wrap: anywhere; }
+.ngo_selected_location_label { display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+#root .ngo_selected_location h2 { margin: 6px 0; font-size: 1.2rem; color: #163e69; }
+#root .ngo_selected_location p { margin: 0; font-size: 0.9rem; color: #315579; }
+.ngo_disaster_context summary { cursor: pointer; color: #244c78; overflow-wrap: anywhere; }
+.ngo_disaster_context summary span { font-size: 0.8rem; margin-right: 12px; }
+.ngo_disaster_context summary strong { margin-right: 16px; }
+.ngo_disaster_context_body { padding-top: 20px; }
+.ngo_disaster_context > .btn { margin-top: 12px; padding-left: 0; }
+.ngo_disaster_context summary:focus-visible { outline: 2px solid #2464ad; outline-offset: 5px; }
 .ngo_disaster_context_details {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));

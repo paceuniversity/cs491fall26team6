@@ -51,6 +51,35 @@ test('NASA timeout returns 504', async () => {
     globalThis.fetch = async () => { throw new DOMException('Timeout', 'TimeoutError'); };
     assert.equal((await request()).statusCode, 504);
 });
+test('historical timeout falls back to recent open events and labels partial coverage', async () => {
+    const urls = [];
+    globalThis.fetch = async (url) => {
+        urls.push(url);
+        if (url.searchParams.has('start')) throw new DOMException('Timeout', 'TimeoutError');
+        return {ok: true, json: async () => ({events: [nasa.events[0],
+            {id: 'old', closed: null, geometry: [{type: 'Point', date: '2024-01-01', coordinates: [10, 20]}]},
+            {id: 'future', closed: null, geometry: [{type: 'Point', date: '2025-06-01', coordinates: [10, 20]}]},
+        ]})};
+    };
+    const res = await request();
+    assert.equal(res.statusCode, 200);
+    assert.equal(urls.length, 2);
+    assert.equal(urls[1].search, '?limit=100');
+    assert.equal(res.body.partial, true);
+    assert.match(res.body.coverage, /Limited results/);
+    assert.match(res.body.coverage, /closed events are missing/);
+    assert.deepEqual(res.body.disasters.map(event => event.id), ['eonet-fire1']);
+});
+test('successful history does not request the fallback', async () => {
+    let calls = 0;
+    globalThis.fetch = async () => {
+        calls++;
+        return {ok: true, json: async () => nasa};
+    };
+    const res = await request();
+    assert.equal(calls, 1);
+    assert.equal(res.body.partial, false);
+});
 test('empty NASA results are a successful empty response', async () => {
     globalThis.fetch = async () => ({ok: true, json: async () => ({events: []})});
     const res = await request();
