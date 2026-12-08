@@ -1,6 +1,6 @@
 import { collection, getDocs, getFirestore } from "firebase/firestore";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Alert, Button, Col, Container, Form, Row } from "react-bootstrap";
+import { Button, Col, Container, Form, Row } from "react-bootstrap";
 import { useLocation } from "react-router-dom";
 import ngoVideo from "../assets/medical-supply-packing.mp4";
 import image from "../assets/ngo-community.png";
@@ -19,6 +19,19 @@ function subscribeToMotionPreference(onChange) {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     preference.addEventListener('change', onChange);
     return () => preference.removeEventListener('change', onChange);
+}
+
+function NgoSection({ headingId, title, icon, action, className = "", children }) {
+    return (
+        <section className={`ngo_region ${className}`} aria-labelledby={headingId}>
+            <header className="ngo_region_header">
+                <span className="ngo_section_icon" aria-hidden="true">{icon}</span>
+                <h2 id={headingId} tabIndex={-1}>{title}</h2>
+                {action && <div className="ngo_region_action">{action}</div>}
+            </header>
+            {children}
+        </section>
+    );
 }
 
 function Ngo() {
@@ -42,6 +55,8 @@ function Ngo() {
     const [requestName, setRequestName] = useState("");
     const [requestQuantity, setRequestQuantity] = useState("");
     const [requestUrgency, setRequestUrgency] = useState("medium");
+    const [requestLocation, setRequestLocation] = useState("");
+    const [requestEvent, setRequestEvent] = useState({ eventId: "", eventTitle: "" });
     const [submitting, setSubmitting] = useState(false);
     const [requestError, setRequestError] = useState("");
     const [requestSuccess, setRequestSuccess] = useState("");
@@ -53,6 +68,13 @@ function Ngo() {
         setRequestName(request?.name ?? "");
         setRequestQuantity(request ? String(request.quantity) : "");
         setRequestUrgency(request?.urgency ?? "medium");
+        const selected = !request && showDisasterContext ? disasterContext : null;
+        const coordinates = selected && Number.isFinite(selected.latitude) && Number.isFinite(selected.longitude)
+            ? `${selected.latitude.toFixed(4)}, ${selected.longitude.toFixed(4)}` : "";
+        setRequestLocation(request?.location ?? (selected
+            ? [selected.country || (selected.location !== "See map coordinates" && selected.location), coordinates].filter(Boolean).join(" · ").slice(0, 200)
+            : ""));
+        setRequestEvent({ eventId: request?.eventId ?? selected?.id ?? "", eventTitle: request?.eventTitle ?? selected?.title ?? "" });
         setRequestError("");
         setRequestSuccess("");
         setShowRequest(true);
@@ -108,11 +130,11 @@ function Ngo() {
         }
         setSubmitting(true);
         try {
-            const values = { name: requestName, quantity, urgency: requestUrgency };
+            const values = { name: requestName, quantity, urgency: requestUrgency, location: requestLocation, ...requestEvent };
             if (editingRequestId) await updateSupplyRequest(editingRequestId, values);
             else {
                 const created = await createSupplyRequest(values);
-                setTransportRequest({ id: created.id, name: requestName.trim() });
+                setTransportRequest({ id: created.id, ...values, name: requestName.trim() });
             }
             setRequestName("");
             setRequestQuantity("");
@@ -194,22 +216,6 @@ function Ngo() {
 
     return (
         <Container className="ngo_container" style={{ "--ngo-image": `url(${image})` }}>
-            {disasterContext && showDisasterContext && (
-                <Alert variant="info" dismissible onClose={() => setShowDisasterContext(false)}
-                    className="ngo_disaster_context" aria-label="Disaster context from map">
-                    <Alert.Heading as="h2" className="h5">{disasterContext.title || "Disaster details"}</Alert.Heading>
-                    <dl className="ngo_disaster_context_details">
-                        <div><dt>Country</dt><dd>{disasterContext.country || "Unknown"}</dd></div>
-                        <div><dt>Alert level</dt><dd>{disasterContext.alertLevel || "Unknown"}</dd></div>
-                        <div><dt>Date</dt><dd>{disasterContext.eventDate?.slice(0, 10) || "Unknown"}</dd></div>
-                        <div><dt>Location</dt><dd>
-                            {typeof disasterContext.latitude === "number" && typeof disasterContext.longitude === "number"
-                                ? `${disasterContext.latitude.toFixed(4)}, ${disasterContext.longitude.toFixed(4)}`
-                                : "Unknown"}
-                        </dd></div>
-                    </dl>
-                </Alert>
-            )}
             {transportRequest && <RequestTransportModal key={transportRequest.id} request={transportRequest}
                 onHide={() => setTransportRequest(null)} onSaved={() => {
                     setTransportRequest(null);
@@ -236,33 +242,91 @@ function Ngo() {
                         </figure>
                     </header>
     
-                    <section className="ngo_region" aria-labelledby="ngo-volunteers-heading">
-                        <div className="d-flex flex-wrap align-items-center gap-3">
-                            <div>
-                                <h2 id="ngo-volunteers-heading" className="h4 mb-1">Need volunteers?</h2>
-                                <p className="mb-0">Post a shift for your organization.</p>
-                            </div>
-                            <AddShiftButton />
-                        </div>
-                    </section>
+                    <nav className="ngo_section_navigation" aria-label="NGO workspace sections">
+                        <a href="#ngo-request-heading">Supply requests</a>
+                        <a href="#ngo-volunteers-heading">Volunteer shifts</a>
+                        <a href="#ngo-search-heading">Available supplies</a>
+                    </nav>
 
-                    <section className="ngo_region ngo_request_region" aria-labelledby="ngo-request-heading">
-                        <header className="ngo_region_header">
-                            <span className="ngo_section_icon" aria-hidden="true">＋</span>
-                            <h2 id="ngo-request-heading">Request supplies</h2>
-                        </header>
-                        {/* Only a verified organization gets this button. Without it the request form below cannot be opened. */}
+            {disasterContext && showDisasterContext && (
+                <section className="ngo_disaster_context" aria-label="Selected event from map">
+                    <div className="ngo_selected_location">
+                        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+                        <div>
+                            <span className="ngo_selected_location_label">Selected location from map</span>
+                            <h2>{disasterContext.title || "Selected event"}</h2>
+                            <p>
+                                {disasterContext.country || (disasterContext.location !== "See map coordinates" && disasterContext.location) || "Event coordinates"}
+                                {Number.isFinite(disasterContext.latitude) && Number.isFinite(disasterContext.longitude)
+                                    ? ` · ${disasterContext.latitude.toFixed(4)}, ${disasterContext.longitude.toFixed(4)}`
+                                    : " · Coordinates unavailable"}
+                            </p>
+                        </div>
+                    </div>
+                    <details>
+                    <summary>View event details</summary>
+                    <div className="ngo_disaster_context_body">
+                    <dl className="ngo_disaster_context_details">
+                        <div><dt>Place</dt><dd>{disasterContext.location || disasterContext.country || "See coordinates"}</dd></div>
+                        {disasterContext.source && <div><dt>Source</dt><dd>{disasterContext.source}</dd></div>}
+                        <div><dt>Event type</dt><dd>{disasterContext.disasterType || "Not provided"}</dd></div>
+                        <div><dt>Status</dt><dd>{disasterContext.statusLabel || "Unknown"}</dd></div>
+                        <div><dt>Latest source timestamp</dt><dd>{disasterContext.updatedAt?.slice(0, 10) || "Not provided"}</dd></div>
+                        <div><dt>Closed date</dt><dd>{disasterContext.endDate?.slice(0, 10) || "Not provided"}</dd></div>
+                        <div><dt>Date</dt><dd>{disasterContext.eventDate?.slice(0, 10) || "Unknown"}</dd></div>
+                        <div><dt>Location</dt><dd>
+                            {typeof disasterContext.latitude === "number" && typeof disasterContext.longitude === "number"
+                                ? `${disasterContext.latitude.toFixed(4)}, ${disasterContext.longitude.toFixed(4)}`
+                                : "Unknown"}
+                        </dd></div>
+                    </dl>
+                    {disasterContext.description && <p className="mt-3">{disasterContext.description}</p>}
+                    <p className="mt-3">Medical-supply and volunteer needs are unverified. Confirm needs with local responders before posting.</p>
+                    <div className="d-flex flex-wrap align-items-center gap-3">
+                        {disasterContext.sourceUrl?.startsWith("https://eonet.gsfc.nasa.gov/") && (
+                            <a href={disasterContext.sourceUrl} target="_blank" rel="noopener noreferrer">View NASA event record</a>
+                        )}
+                    </div>
+                    </div>
+                    </details>
+                    <Button variant="link" size="sm" onClick={() => setShowDisasterContext(false)}>Clear selected event</Button>
+                </section>
+            )}
+
+                    <NgoSection headingId="ngo-volunteers-heading" title="Volunteer shifts"
+                        className="ngo_volunteer_region"
+                        icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5.65" /></svg>}
+                        action={<div className="d-flex flex-wrap gap-2">
+                            {disasterContext && showDisasterContext && <AddShiftButton disaster={disasterContext} label="Post for selected event" />}
+                            <AddShiftButton variant={disasterContext && showDisasterContext ? "outline-primary" : "primary"} label={disasterContext && showDisasterContext ? "Create a shift manually" : "Post volunteer shift"} />
+                        </div>}>
+                        <p className="mb-0">Recruit volunteers by posting tasks, a meeting location, and a schedule.</p>
+                        {disasterContext && showDisasterContext && <p className="mt-3 mb-0">Event reference: <strong>{disasterContext.title}</strong></p>}
+                    </NgoSection>
+
+                    <NgoSection headingId="ngo-request-heading" title="Supply requests"
+                        icon="＋" className="ngo_request_region" action={
                         <VerifiedOrganizationOnly>
-                            <Button className="mb-3" variant="primary" disabled={submitting} onClick={() => openRequest()}>
-                                New request
+                            <Button variant="primary" disabled={submitting} onClick={() => openRequest()}>
+                                Request supplies
                             </Button>
-                        </VerifiedOrganizationOnly>
+                        </VerifiedOrganizationOnly>}>
+                        <p>Request medical supplies and track their receipt.</p>
+                        {disasterContext && showDisasterContext && <p>Event reference: <strong>{disasterContext.title}</strong></p>}
                         {requestSuccess && <p role="status" className="text-success">{requestSuccess}</p>}
                         {requestError && <p role="alert" className="text-danger">{requestError}</p>}
                         {showRequest && (
                             <Form onSubmit={submitRequest} className="p-3 mb-3 bg-white border rounded">
                                 <h3 className="h5">{editingRequestId ? "Edit supply request" : "New supply request"}</h3>
+                                {requestEvent.eventTitle && <p>Requesting supplies for <strong>{requestEvent.eventTitle}</strong>.</p>}
+                                <p className="text-muted small">This request will appear in Supplies needed and create a volunteer transportation shift. You can arrange delivery details after submitting.</p>
                                 <fieldset disabled={submitting}>
+                                    <Form.Group controlId="request-location" className="mb-3">
+                                        <Form.Label>Location needing supplies</Form.Label>
+                                        <Form.Control required maxLength={200} placeholder="Affected area, clinic, or delivery address"
+                                            value={requestLocation} onChange={(event) => setRequestLocation(event.target.value)} />
+                                        <Form.Text>Review the selected coordinates or enter a more specific location. The volunteer shift will reference this area.</Form.Text>
+                                    </Form.Group>
                                     <Form.Group controlId="request-name" className="mb-3">
                                         <Form.Label>Supply needed</Form.Label>
                                         <Form.Control required maxLength={120} placeholder="e.g. Medical gloves"
@@ -290,15 +354,12 @@ function Ngo() {
                         )}
                         <SupplyRequestsTable title="Supply requests" onEdit={openRequest} onUndo={undoRequest}
                             onCompletionChange={changeCompletion} onTransport={setTransportRequest} busy={submitting} />
-                    </section>
+                    </NgoSection>
 
-                    <section className="ngo_region ngo_search_region" aria-labelledby="ngo-search-heading">
-                        <header className="ngo_region_header">
-                            <span className="ngo_section_icon" aria-hidden="true">
+                    <NgoSection headingId="ngo-search-heading" title="Available supplies"
+                        className="ngo_search_region" icon={
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" /></svg>
-                            </span>
-                            <h2 id="ngo-search-heading" tabIndex={-1}>Available supplies</h2>
-                        </header>
+                        }>
                         <Form.Control
                             type="search"
                             placeholder="Search medical supplies..."
@@ -388,7 +449,7 @@ function Ngo() {
                                 )
                             )}
                         </div>
-                    </section>
+                    </NgoSection>
                 </Col>
             </Row>
         </Container>

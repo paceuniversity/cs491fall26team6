@@ -7,7 +7,10 @@ export function buildOpenShifts(shifts, requests, type) {
         const request = byId.get(shift.requestId);
         if (!request || request.status !== "pending") return [];
         return [{ ...shift, title: `Transport ${request.name}`, quantity: request.quantity,
-            urgency: request.urgency, location: shift.location || "To be arranged with the requesting NGO" }];
+            urgency: request.urgency,
+            eventTitle: request.eventTitle || "", requestLocation: request.location || "",
+            deliveryLocationConfirmed: Boolean(shift.location),
+            location: shift.location || request.location || "To be arranged with the requesting NGO" }];
     }).sort((a, b) => (a.startTime?.toMillis?.() ?? Infinity) - (b.startTime?.toMillis?.() ?? Infinity)
         || a.id.localeCompare(b.id));
 }

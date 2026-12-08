@@ -57,6 +57,11 @@
   gap: 8px;
 }
 
+.disaster-list-item-selected {
+  background-color: #eaf4fb;
+  box-shadow: inset 4px 0 0 #21618c;
+}
+
 .disaster-list-focus {
   display: flex;
   flex-direction: column;
@@ -105,4 +110,17 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
+}
+
+.disaster-map-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.disaster-map-pagination span {
+  flex: 1 1 240px;
+  font-size: 0.9rem;
 }
