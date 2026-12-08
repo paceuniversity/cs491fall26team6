@@ -225,3 +225,7 @@
 .shift-event-reference { padding: 16px; background: #f4f8fd; border: 1px solid #c6d8ed; border-radius: 12px; overflow-wrap: anywhere; }
 .shift-event-reference summary { cursor: pointer; color: #244c78; }
 .shift-event-reference summary:focus-visible { outline: 2px solid #2464ad; outline-offset: 4px; }
+
+.volunteer-log-export { display: flex; flex-direction: column; gap: 16px; margin: 20px 0 24px; padding: 20px; border: 1px solid #c8dce7; border-radius: 14px; background: #f4f9fc; }
+.volunteer-log-export h3 { margin: 0 0 8px; font-size: 1rem; color: #21618c; }
+.volunteer-log-export p { margin: 0; max-width: 75ch; font-size: .85rem; line-height: 1.7; color: #526b76; }

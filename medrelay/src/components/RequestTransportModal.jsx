@@ -7,6 +7,9 @@ import { updateRequestTransport } from "./shifts";
 export default function RequestTransportModal({ request, onHide, onSaved }) {
     const [location, setLocation] = useState("");
     const [capacity, setCapacity] = useState("1");
+    const [startTime, setStartTime] = useState("");
+    const [pickupLocation, setPickupLocation] = useState(request.pickupLocation || "");
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -17,12 +20,15 @@ export default function RequestTransportModal({ request, onHide, onSaved }) {
             if (!active) return;
             setLocation(snapshot.data()?.location ?? "");
             setCapacity(String(snapshot.data()?.capacity ?? 1));
+            const date = snapshot.data()?.startTime?.toDate?.();
+            setStartTime(date ? new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
+            setPickupLocation(snapshot.data()?.pickupLocation || request.pickupLocation || "");
             setLoading(false);
         }).catch(() => {
             if (active) setError("Could not load transport details. Close and try again.");
         });
         return () => { active = false; };
-    }, [request.id]);
+    }, [request.id, request.pickupLocation]);
 
     async function save(event) {
         event.preventDefault();
@@ -31,7 +37,7 @@ export default function RequestTransportModal({ request, onHide, onSaved }) {
         setSaving(true);
         setError("");
         try {
-            await updateRequestTransport(request.id, { location, capacity });
+            await updateRequestTransport(request.id, { location, capacity, startTime, timezone, pickupLocation });
             onSaved();
         } catch (err) {
             setError(err.code === "permission-denied"
@@ -49,10 +55,20 @@ export default function RequestTransportModal({ request, onHide, onSaved }) {
                 <p>Transport for <strong>{request.name}</strong></p>
                 {request.eventTitle && <p>Event: <strong>{request.eventTitle}</strong></p>}
                 {request.location && <p>Area needing supplies: <strong>{request.location}</strong></p>}
-                <p className="text-muted">Time: <strong>TBD</strong> — waiting for a donor to arrange supplies.</p>
+                {request.pickupReadyAt ? <p className="text-muted">Donor ready for pickup: <strong>{request.pickupReadyAt.toDate().toLocaleString()}</strong> (your local time)<br />Pickup: {request.pickupLocation}</p> : <p className="text-muted">Time: <strong>TBD</strong> — waiting for a donor to arrange supplies.</p>}
                 {loading && !error && <p role="status">Loading transport details…</p>}
                 {error && <p role="alert" className="text-danger">{error}</p>}
                 <fieldset disabled={loading || saving}>
+                    <Form.Group className="mb-3" controlId="transport-start">
+                        <Form.Label>Volunteer shift date and time</Form.Label>
+                        <Form.Control type="datetime-local" value={startTime} disabled={!request.pickupReadyAt} onChange={(event) => setStartTime(event.target.value)} aria-describedby="transport-time-help" />
+                        <Form.Text id="transport-time-help">{request.pickupReadyAt ? `Set the time volunteers should arrive (${timezone}). Leave blank to keep the shift unscheduled.` : "A donor must confirm availability first. You can save the destination and spots now."}</Form.Text>
+                    </Form.Group>
+                    {startTime && <Form.Group className="mb-3" controlId="transport-pickup">
+                        <Form.Label>Volunteer pickup address</Form.Label>
+                        <Form.Control required maxLength={200} value={pickupLocation} onChange={(event) => setPickupLocation(event.target.value)} />
+                        <Form.Text>Confirm the donor’s pickup address before publishing it to volunteers.</Form.Text>
+                    </Form.Group>}
                     <Form.Group className="mb-3" controlId="transport-spots">
                         <Form.Label>Volunteer spots needed</Form.Label>
                         <Form.Control type="number" min="1" max="1000" step="1" required value={capacity} onChange={(event) => setCapacity(event.target.value)} />

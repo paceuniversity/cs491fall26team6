@@ -1,9 +1,8 @@
 import { collection, getDocs, getFirestore } from "firebase/firestore";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Button, Col, Container, Form, Row } from "react-bootstrap";
 import { useLocation } from "react-router-dom";
-import ngoVideo from "../assets/medical-supply-packing.mp4";
-import image from "../assets/ngo-community.png";
+import image from "../assets/volunteer-community.jpg";
 import { app } from "../firebase/firebase";
 import AddShiftButton from "./AddShiftButton";
 import "./ngo.css";
@@ -14,12 +13,6 @@ import { createSupplyRequest, setSupplyRequestCompleted, undoSupplyRequest, upda
 import SupplyRequestsTable from "./SupplyRequestsTable";
 import VerifiedOrganizationOnly from "./verification/VerifiedOrganizationOnly";
 const db = getFirestore(app);
-
-function subscribeToMotionPreference(onChange) {
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    preference.addEventListener('change', onChange);
-    return () => preference.removeEventListener('change', onChange);
-}
 
 function NgoSection({ headingId, title, icon, action, className = "", children }) {
     return (
@@ -35,8 +28,6 @@ function NgoSection({ headingId, title, icon, action, className = "", children }
 }
 
 function Ngo() {
-    const reducedMotion = useSyncExternalStore(subscribeToMotionPreference,
-        () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => true);
     const routerLocation = useLocation();
     const disasterContext = routerLocation.state?.disaster ?? null;
     const [showDisasterContext, setShowDisasterContext] = useState(true);
@@ -219,7 +210,7 @@ function Ngo() {
             {transportRequest && <RequestTransportModal key={transportRequest.id} request={transportRequest}
                 onHide={() => setTransportRequest(null)} onSaved={() => {
                     setTransportRequest(null);
-                    setRequestSuccess("Transport details saved. Volunteers can see the location and available spots. Time is TBD.");
+                    setRequestSuccess("Transport details saved. Volunteers will see the schedule when you set a shift time.");
                 }} />}
             <Row className="align-items-center">
                 <Col xs={12} className="text-start ngo_content">
@@ -227,25 +218,27 @@ function Ngo() {
                         <div className="ngo_header_copy">
                             <span className="ngo_workspace_label">NGO workspace</span>
                             <h1 className="ngo_font">Supplies & requests</h1>
-                            <p>Find supplies. Share what you need.</p>
+                            <p className="ngo_hero_description">Get essential supplies to the people who need them. Coordinate requests, connect with volunteers, and keep your response moving.</p>
                             <div className="ngo_overview" aria-label="Inventory overview">
                                 <div><strong>{loading || error ? "—" : supplies.length}</strong><span>Supply listings</span></div>
                                 <div><strong>{loading || error ? "—" : types.length}</strong><span>Supply types</span></div>
                                 <a href="#ngo-search-heading">Find supplies <span aria-hidden="true">↗</span></a>
                             </div>
                         </div>
-                        <figure className="ngo_hero_video">
-                            <video src={ngoVideo}
-                                aria-label="Volunteers packing medical supplies"
-                                autoPlay={!reducedMotion} muted loop playsInline
-                                controls={reducedMotion} preload="metadata" />
+                        <figure className="ngo_hero_photo">
+                            <img src={image} alt="Volunteers packing medicine, water, and other aid supplies into boxes" width="1600" height="1067" fetchPriority="high" />
+                            <figcaption>
+                                <span>People helping people</span>
+                                <strong>Small actions. Essential support.</strong>
+                                <p>Bring supplies and community together.</p>
+                            </figcaption>
                         </figure>
                     </header>
     
                     <nav className="ngo_section_navigation" aria-label="NGO workspace sections">
-                        <a href="#ngo-request-heading">Supply requests</a>
-                        <a href="#ngo-volunteers-heading">Volunteer shifts</a>
-                        <a href="#ngo-search-heading">Available supplies</a>
+                        <a href="#ngo-request-heading"><span className="ngo_action_number">01 / REQUEST</span><strong>Share what you need <span aria-hidden="true">↗</span></strong><span>Post a request and track receipt.</span></a>
+                        <a href="#ngo-volunteers-heading"><span className="ngo_action_number">02 / COORDINATE</span><strong>Bring your team together <span aria-hidden="true">↗</span></strong><span>Create shifts for local volunteers.</span></a>
+                        <a href="#ngo-search-heading"><span className="ngo_action_number">03 / DISCOVER</span><strong>Find essential supplies <span aria-hidden="true">↗</span></strong><span>Explore inventory and nearby listings.</span></a>
                     </nav>
 
             {disasterContext && showDisasterContext && (
@@ -312,6 +305,11 @@ function Ngo() {
                             </Button>
                         </VerifiedOrganizationOnly>}>
                         <p>Request medical supplies and track their receipt.</p>
+                        <ol className="ngo_request_steps" aria-label="How supply requests work">
+                            <li><span aria-hidden="true">1</span><div><strong>Describe your need</strong><p>Add supplies, quantity, and urgency.</p></div></li>
+                            <li><span aria-hidden="true">2</span><div><strong>Arrange transport</strong><p>Share pickup and delivery details.</p></div></li>
+                            <li><span aria-hidden="true">3</span><div><strong>Confirm receipt</strong><p>Mark your request received.</p></div></li>
+                        </ol>
                         {disasterContext && showDisasterContext && <p>Event reference: <strong>{disasterContext.title}</strong></p>}
                         {requestSuccess && <p role="status" className="text-success">{requestSuccess}</p>}
                         {requestError && <p role="alert" className="text-danger">{requestError}</p>}
@@ -368,6 +366,11 @@ function Ngo() {
                             onChange={(event) => setSearch(event.target.value)}
                         />
 
+                        {types.length > 0 && <div className="ngo_type_chips" role="group" aria-label="Filter by supply type">
+                            <button type="button" aria-pressed={!type} onClick={() => { setType(""); setBrowseAll(true); }}>All types</button>
+                            {types.map((value) => <button key={value} type="button" aria-pressed={type === value}
+                                onClick={() => { setType(value); setBrowseAll(true); }}>{value}</button>)}
+                        </div>}
                         <details className="ngo_filters ngo_filter_disclosure">
                             <summary>Filters <span>{type || minQuantity || maxDistance ? "Applied" : "Type, quantity & distance"}</span></summary>
                             <Row className="g-3">

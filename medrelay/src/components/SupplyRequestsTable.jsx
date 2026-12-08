@@ -1,14 +1,23 @@
+import SupplyPickupModal from "./SupplyPickupModal";
+import { getUserProfile } from "../firebase/profiles";
 import { useEffect, useId, useState } from "react";
+import { createPortal } from "react-dom";
+import "./SupplyRequestsTable.css";
 import { useAuth } from "../contexts/authContext/useAuth";
-import { Badge, Button, Table } from "react-bootstrap";
+import { Button, Dropdown, Table } from "react-bootstrap";
 import { subscribeToSupplyRequests } from "./supplyRequestsStore";
 import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
 
-export default function SupplyRequestsTable({ title = "NGO supply requests", onEdit, onUndo, onCompletionChange, onTransport, busy = false }) {
-    const showActions = Boolean(onEdit || onUndo || onCompletionChange || onTransport);
+export default function SupplyRequestsTable({ title = "NGO supply requests", onEdit, onUndo, onCompletionChange, onTransport, onSend, allowPickup = false, busy = false }) {
+
     const { currentUser } = useAuth();
+    const [profile, setProfile] = useState(null);
+    const [pickupRequest, setPickupRequest] = useState(null);
+    const canArrangePickup = allowPickup && profile?.uid === currentUser?.uid && profile?.accountType === "donor";
+    const showActions = Boolean(onEdit || onUndo || onCompletionChange || onTransport || onSend || canArrangePickup);
     const headingId = useId();
     const uid = currentUser?.uid;
+    const [statusFilter, setStatusFilter] = useState("all");
     const [feed, setFeed] = useState({ uid: null, requests: [], error: "" });
 
     useEffect(() => {
@@ -27,58 +36,81 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
         return () => { active = false; unsubscribe(); };
     }, [uid]);
 
+    useEffect(() => {
+        let active = true;
+        if (uid && allowPickup) getUserProfile(uid).then((value) => { if (active) setProfile(value); }).catch(() => { if (active) setProfile(null); });
+        return () => { active = false; };
+    }, [uid, allowPickup]);
+
     const loading = Boolean(uid) && feed.uid !== uid;
     const requests = uid && feed.uid === uid ? feed.requests : [];
     const error = !uid ? "Sign in to view supply requests." : feed.uid === uid ? feed.error : "";
 
+    const visibleRequests = requests.filter((request) => statusFilter === "all" || request.status === statusFilter);
+
     return (
-        <section aria-labelledby={headingId} className="supply_requests_section my-4 p-3 bg-white border rounded text-start">
-            <h2 id={headingId} className="h4">{title}</h2>
+        <section aria-labelledby={headingId} className="supply_requests_section supply-requests">
+            {pickupRequest && canArrangePickup && <SupplyPickupModal key={pickupRequest.id} request={pickupRequest} onHide={() => setPickupRequest(null)} />}
+            <header className="supply-requests-header">
+                <h2 id={headingId}>{title}</h2>
+                {!loading && !error && <div className="supply-requests-filters" role="group" aria-label="Filter supply requests by status">
+                    {[["all", "All"], ["pending", "Pending"], ["completed", "Received"]].map(([value, label]) => (
+                        <Button key={value} size="sm" variant="link" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>
+                            {label} <span>{value === "all" ? requests.length : requests.filter((request) => request.status === value).length}</span>
+                        </Button>
+                    ))}
+                </div>}
+            </header>
             {loading && <p role="status">Loading supply requests...</p>}
             {error && <p role="alert" className="text-danger">{error}</p>}
-                <Table responsive striped className="align-middle mb-0">
+                <Table responsive className="align-middle mb-0">
                     <thead><tr>
-                        <th>Supply needed</th><th>Location / event</th><th>Quantity</th><th>Urgency</th>
+                        <th>Supply needed</th><th>Location / event</th><th className="supply-requests-quantity">Qty</th><th>Urgency</th>
                         <th>Status</th><th>Submitted</th>
                         {showActions && <th>Actions</th>}
                     </tr></thead>
                     <tbody>
-                        {requests.map((request) => (
+                        {visibleRequests.map((request) => (
                             <tr key={request.id}>
-                                <td style={{ overflowWrap: "anywhere" }}>{request.name}</td>
+                                <td className="supply-requests-name">{request.name}</td>
                                 <td style={{ overflowWrap: "anywhere", minWidth: 160 }}>
                                     {request.location || "Not specified"}
                                     {request.eventTitle && <small className="d-block text-muted">{request.eventTitle}</small>}
                                 </td>
-                                <td>{request.quantity}</td>
-                                <td><Badge bg={{ high: "danger", medium: "warning", low: "success" }[request.urgency] || "secondary"}
-                                    text={request.urgency === "medium" ? "dark" : "white"}>
+                                <td className="supply-requests-quantity">{request.quantity}</td>
+                                <td><span className={`supply-request-pill urgency-${request.urgency}`}>
                                     {request.urgency === "high" ? "High" : request.urgency === "medium" ? "Medium" : "Low"}
-                                </Badge></td>
-                                <td>{request.status === "completed" ? <>
-                                    <Badge bg="success">Completed — received</Badge>
-                                    {request.confirmedAt && <small className="d-block text-muted">Received {request.confirmedAt.toLocaleDateString()}</small>}
-                                </> : request.status === "pending" ? "Pending" : request.status}</td>
-                                <td>{request.createdAt?.toLocaleDateString() ?? "—"}</td>
+                                </span></td>
+                                <td><span className={`supply-request-pill status-${request.status}`}>
+                                    {request.status === "completed" ? "Received" : request.status === "pending" ? "Pending" : request.status}
+                                </span>
+                                    {request.availableBy && request.status === "pending" && <small className="d-block text-success">Available for pickup<br />{request.pickupReadyAt?.toDate?.().toLocaleString()} (your local time)<br />{request.pickupLocation}</small>}
+                                    {request.confirmedAt && <small className="d-block text-muted">{request.confirmedAt.toLocaleDateString()}</small>}
+                                </td>
+                                <td className="supply-requests-date">{request.createdAt?.toLocaleDateString() ?? "—"}</td>
                                 {showActions && <td>
-                                    {request.createdBy === uid && <div className="d-flex flex-wrap gap-2">
-                                        {onTransport && request.status === "pending" && <Button size="sm" variant="outline-primary" disabled={busy}
-                                            onClick={() => onTransport(request)} aria-label={`Transport details for ${request.name}`}>Transport details</Button>}
-                                        {onEdit && <Button size="sm" variant="outline-primary" disabled={busy}
-                                            onClick={() => onEdit(request)} aria-label={`Edit request for ${request.name}`}>Edit</Button>}
-                                        {onCompletionChange && ["pending", "completed"].includes(request.status) && <Button
-                                            size="sm" variant={request.status === "completed" ? "outline-secondary" : "outline-success"}
-                                            disabled={busy} onClick={() => onCompletionChange(request, request.status !== "completed")}
-                                            aria-label={`${request.status === "completed" ? "Undo completion" : "Mark received"} for ${request.name}`}>
-                                            {request.status === "completed" ? "Undo completion" : "Mark received"}
-                                        </Button>}
-                                        {onUndo && request.status === "pending" && <Button size="sm" variant="outline-danger" disabled={busy}
-                                            onClick={() => onUndo(request)} aria-label={`Undo request for ${request.name}`}>Undo</Button>}
+                                    {onSend && request.status === "pending" && <div className="mb-2">
+                                        <Button size="sm" variant="success" disabled={busy || !uid || request.createdBy === uid}
+                                            onClick={() => onSend(request)} aria-label={`Send supplies for ${request.name}`}>Send</Button>
+                                        {request.createdBy === uid && <small className="d-block text-muted mt-1">Your request — another account must send supplies.</small>}
                                     </div>}
+                                    {canArrangePickup && request.status === "pending" && (!request.availableBy || request.availableBy === uid) && <Button size="sm" variant="outline-primary" disabled={busy} onClick={() => setPickupRequest(request)}>{request.availableBy ? "Edit pickup" : "Mark available"}</Button>}
+                                    {request.createdBy === uid && (onEdit || onUndo || onCompletionChange || onTransport) && <Dropdown align="end">
+                                        <Dropdown.Toggle size="sm" variant="outline-primary" disabled={busy} aria-label={`Manage request for ${request.name}`}>Manage</Dropdown.Toggle>
+                                        {createPortal(<Dropdown.Menu className="supply-request-menu">
+                                            {onTransport && request.status === "pending" && <Dropdown.Item as="button" disabled={busy} onClick={() => onTransport(request)}>Transport details</Dropdown.Item>}
+                                            {onEdit && <Dropdown.Item as="button" disabled={busy} onClick={() => onEdit(request)}>Edit request</Dropdown.Item>}
+                                            {onCompletionChange && ["pending", "completed"].includes(request.status) && <Dropdown.Item as="button" disabled={busy}
+                                                onClick={() => onCompletionChange(request, request.status !== "completed")}>
+                                                {request.status === "completed" ? "Undo receipt" : "Mark received"}
+                                            </Dropdown.Item>}
+                                            {onUndo && request.status === "pending" && <Dropdown.Item as="button" className="text-danger" disabled={busy} onClick={() => onUndo(request)}>Remove request</Dropdown.Item>}
+                                        </Dropdown.Menu>, document.body)}
+                                    </Dropdown>}
                                 </td>}
                             </tr>
                         ))}
-                        {!loading && !error && requests.length === 0 && <tr><td colSpan={showActions ? 7 : 6} className="text-muted text-center py-3">No supply requests yet.</td></tr>}
+                        {!loading && !error && visibleRequests.length === 0 && <tr><td colSpan={showActions ? 7 : 6} className="text-muted text-center py-3">{requests.length ? "No requests with this status." : "No supply requests yet."}</td></tr>}
                     </tbody>
                 </Table>
         </section>
