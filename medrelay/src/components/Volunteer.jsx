@@ -35,7 +35,7 @@ function Volunteer() {
             <nav className="volunteer-paths" aria-label="Your volunteering">
                 <Link to="/volunteer/signup"><span className="volunteer-path-number">01 / FIND A SHIFT</span><h2>Where can you help?</h2><p>Explore transport, delivery, and community opportunities.</p><strong>Browse shifts →</strong></Link>
                 <Link to="/volunteer/signup?view=upcoming"><span className="volunteer-path-number">02 / YOUR COMMITMENTS</span><h2>Ready for your next shift?</h2><p>Manage your signups and mark a shift complete when you finish.</p><strong>My signed-up shifts →</strong></Link>
-                <Link to="/volunteer/signup?view=completed"><span className="volunteer-path-number">03 / YOUR CONTRIBUTION</span><h2>See the help you’ve given.</h2><p>Review completed shifts or correct an accidental completion.</p><strong>Completed history →</strong></Link>
+                <Link to="/volunteer/signup?view=completed"><span className="volunteer-path-number">03 / YOUR CONTRIBUTION</span><h2>See the help you’ve given.</h2><p>Review completed shifts and save your activity log as a PDF.</p><strong>Completed history →</strong></Link>
             </nav>
         </Container>
     );

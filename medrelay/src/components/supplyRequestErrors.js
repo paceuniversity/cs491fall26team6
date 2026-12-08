@@ -8,7 +8,7 @@ export function getSupplyRequestErrorMessage(error, action = "submit") {
             return "Unable to update this request's status. Only the verified NGO that submitted it can confirm or undo receipt. If this is your request, contact the site administrator.";
         }
         if (action === "edit" || action === "undo") {
-            return `Unable to ${action} this request. You can only change requests you submitted.`;
+            return `Unable to ${action} this request because access was denied. Only the verified NGO that submitted it can make changes. If this is your request, ask the site administrator to check your account access and publish the latest supply-request rules.`;
         }
         return action === "load"
             ? "You do not have access to supply requests. Please contact the site administrator."

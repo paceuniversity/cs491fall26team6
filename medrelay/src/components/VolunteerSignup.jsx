@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/authContext/useAuth";
 import { cancelSignup, completeSignup, undoCompleteSignup, getMySignupRecords, subscribeToOpenShifts, signUpForShift } from "./shifts";
 import "./VolunteerSignup.css";
+import { buildVolunteerLog, printVolunteerLog } from "./volunteerLog";
 
 import AddShiftButton from "./AddShiftButton";
 import { SHIFT_CATEGORIES as CATEGORIES } from "./shiftForm";
@@ -41,6 +42,18 @@ const [error, setError] = useState("");
 const [signingUpId, setSigningUpId] = useState("");
 const [cancelingId, setCancelingId] = useState("");
 const [successMsg, setSuccessMsg] = useState("");
+const [exportError, setExportError] = useState("");
+
+function exportCompletedLog() {
+    if (!currentUser || recordsLoading || recordsError || completingId || !records.some((record) => record.status === "completed")) return;
+    setExportError("");
+    try {
+        const html = buildVolunteerLog(records, currentUser, localZone);
+        printVolunteerLog(html);
+    } catch (error) {
+        setExportError(error.message || "Unable to export your log. Please try again.");
+    }
+}
 
 const [refreshKey, setRefreshKey] = useState(0);
 const mutationPending = useRef(false);
@@ -187,6 +200,13 @@ return (
     {activeView !== "browse" && <section className="volunteer-records" aria-labelledby="volunteer-records-title">
     <h2 id="volunteer-records-title">{activeView === "completed" ? "Completed history" : "My signed-up shifts"}</h2>
     <p className="text-muted mb-3">{activeView === "completed" ? "Marked something complete by accident? Use Undo complete to move it back to My shifts." : "Manage your commitments here. Finished helping? Choose Mark complete to save it to your history."}</p>
+    {activeView === "completed" && <div className="volunteer-log-export">
+        <div><h3>Keep a record of your contribution</h3><p>Save all completed shifts by choosing “Save as PDF” in the print dialog.</p></div>
+        <div className="volunteer-record-actions">
+            <Button onClick={exportCompletedLog} disabled={!currentUser || recordsLoading || Boolean(recordsError || completingId) || visibleRecords.length === 0}>Save log</Button>
+        </div>
+        {exportError && <Alert variant="danger" className="mb-0" role="alert">{exportError}</Alert>}
+    </div>}
     {recordsLoading ? <p role="status">Loading your records...</p> : recordsError ? (
         <div>
         <Alert variant="danger">{recordsError}</Alert>
@@ -254,8 +274,12 @@ return (
                 {shift.requestId && !shift.deliveryLocationConfirmed && <p className="small text-muted mb-1">Confirm the delivery meeting point with the requesting NGO.</p>}
                 {shift.requestLocation && shift.requestLocation !== shift.location && <p className="small mb-1">Area needing supplies: {shift.requestLocation}</p>}
                 {shift.description && <p className="small mt-2 mb-0" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{shift.description}</p>}
-                {shift.requestId && <p className="text-muted">Requested: {shift.quantity} · Urgency: {shift.urgency}. Pickup details will be arranged once supplies are confirmed.</p>}
-                {shift.requestId && !shift.startTime ? <p className="shift-time"><strong>Time: TBD</strong>Waiting for a donor to arrange supplies.</p> : <>
+                {shift.requestId && <p className="text-muted">Requested: {shift.quantity} · Urgency: {shift.urgency}. {shift.suppliesAvailable ? "Supplies confirmed by donor." : "Pickup details will be arranged once supplies are confirmed."}</p>}
+                {shift.requestId && shift.startTime ? <div className="shift-time">
+                    <strong>NGO-scheduled shift ({shift.timezone || localZone}):</strong>{formatInZone(shift.startTime, shift.timezone || localZone)}
+                    <p className="mt-2 mb-1"><strong>Pickup address:</strong>{shift.pickupLocation}</p>
+                    <p className="text-muted mb-0">Your local time: {formatInZone(shift.startTime, localZone)}</p>
+                </div> : shift.requestId && !shift.startTime ? <p className="shift-time"><strong>Time: TBD</strong>Waiting for the NGO to schedule volunteer transport.</p> : <>
                 <div className="shift-time">
                     <strong>Shift time ({shift.timezone || "America/New_York"}):</strong>{" "}
                     {formatInZone(shift.startTime, shift.timezone || "America/New_York")} &ndash;{" "}

@@ -8,6 +8,8 @@ export function buildOpenShifts(shifts, requests, type) {
         if (!request || request.status !== "pending") return [];
         return [{ ...shift, title: `Transport ${request.name}`, quantity: request.quantity,
             urgency: request.urgency,
+            pickupLocation: shift.pickupLocation || "",
+            suppliesAvailable: Boolean(request.availableBy),
             eventTitle: request.eventTitle || "", requestLocation: request.location || "",
             deliveryLocationConfirmed: Boolean(shift.location),
             location: shift.location || request.location || "To be arranged with the requesting NGO" }];
@@ -41,3 +43,18 @@ export function missingTransportRequests(shifts, requests) {
         && !linked.has(request.id) && !ids.has(`request-${request.id}`));
 }
 
+
+export function validateTransportSchedule({ startTime, timezone, pickupLocation }, request, now = new Date()) {
+    if (!startTime) return { startTime: null, timezone: "", pickupLocation: "" };
+    const date = new Date(startTime);
+    const ready = request.pickupReadyAt?.toDate?.();
+    if (!request.availableBy || !ready) throw new Error("Wait for a donor to confirm availability before scheduling volunteers.");
+    if (!Number.isFinite(date.getTime()) || date <= now) throw new Error("Choose a future volunteer shift time.");
+    if (date < ready) throw new Error("The volunteer shift cannot start before the supplies are ready.");
+    const address = String(pickupLocation ?? "").trim();
+    if (!address || address.length > 200) throw new Error("Enter a pickup address (up to 200 characters).");
+    if (!timezone || timezone.length > 100) throw new Error("A time zone is required.");
+    try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(date); }
+    catch { throw new Error("Choose a valid time zone."); }
+    return { startTime: date, timezone, pickupLocation: address };
+}

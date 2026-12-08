@@ -1,6 +1,6 @@
 import { addDoc, Timestamp, collection, query, where, onSnapshot, getDocs, doc, runTransaction, serverTimestamp, deleteField
 } from "firebase/firestore";
-import { buildOpenShifts, createTransportShift, missingTransportRequests, validateTransportDetails } from "./transportShifts.js";
+import { buildOpenShifts, createTransportShift, missingTransportRequests, validateTransportSchedule, validateTransportDetails } from "./transportShifts.js";
 import { auth, db } from "../firebase/firebase";
 import { validateShiftForm } from "./shiftForm.js";
 
@@ -29,7 +29,9 @@ export async function updateRequestTransport(requestId, values) {
         if (!request.exists() || request.data().status !== "pending" || !shift.exists()) {
             throw new Error("This request is no longer pending. Refresh the request list.");
         }
-        transaction.update(shiftRef, validateTransportDetails(values, shift.data().signedUpCount ?? 0));
+        const details = validateTransportDetails(values, shift.data().signedUpCount ?? 0);
+        const schedule = validateTransportSchedule(values, request.data());
+        transaction.update(shiftRef, { ...details, ...schedule, startTime: schedule.startTime ? Timestamp.fromDate(schedule.startTime) : null });
     });
 }
 

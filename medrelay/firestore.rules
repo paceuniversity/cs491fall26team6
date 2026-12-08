@@ -164,7 +164,42 @@ service cloud.firestore {
                               && request.resource.data.size == request.resource.data.data.size()
                               && request.resource.data.uploadedAt == request.time
                               && notYetVerified();
+
+        // Once an administrator has decided, the files are no longer needed,
+        // so the administrator removes them. This only works when the
+        // organization is verified or rejected, in the same save as the
+        // decision or after it. Files still waiting for review cannot be
+        // deleted, and nobody else can delete them at all.
+        allow delete: if isAdmin()
+                      && getAfter(/databases/$(database)/documents/users/$(userId))
+                           .data.get('verificationStatus', '') in ['verified', 'rejected'];
       }
+    }
+
+    // Verification log: one entry each time an administrator opens an
+    // organization's documents or makes a decision. It records who did what,
+    // for which organization, and when, so the documents are only ever used
+    // for verification.
+    match /verificationLogs/{logId} {
+      // Only administrators can read the log.
+      allow read: if isAdmin();
+
+      // An administrator can add an entry only under their own user ID, for
+      // an account that exists, with one of the three actions, stamped with
+      // the current time.
+      allow create: if isAdmin()
+                    && request.resource.data.keys().hasOnly(
+                         ['adminId', 'organizationId', 'action', 'at'])
+                    && request.resource.data.keys().hasAll(
+                         ['adminId', 'organizationId', 'action', 'at'])
+                    && request.resource.data.adminId == request.auth.uid
+                    && request.resource.data.organizationId is string
+                    && exists(/databases/$(database)/documents/users/$(request.resource.data.organizationId))
+                    && request.resource.data.action in ['viewed', 'verified', 'rejected']
+                    && request.resource.data.at == request.time;
+
+      // There is no "allow update" or "allow delete", so an entry can never
+      // be changed or removed from the app.
     }
 
     // Organizations can post shifts; requests also create transport shifts.
@@ -230,21 +265,32 @@ service cloud.firestore {
       // Any verified user can view shifts.
       allow read: if isVerifiedUser();
 
-      // The requesting NGO can set transport capacity and destination.
-      // Reserved spots and the TBD schedule are preserved.
+      // The requesting NGO publishes the volunteer schedule after donor availability.
+      // Reserved spots are preserved.
       allow update: if isVerifiedUser()
                     && canPostShift()
                     && resource.data.requestId is string
                     && get(/databases/$(database)/documents/request/$(resource.data.requestId)).data.createdBy == request.auth.uid
                     && linkedRequestIsPending()
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['capacity', 'location'])
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['capacity', 'location', 'startTime', 'timezone', 'pickupLocation'])
                     && request.resource.data.capacity is int
                     && request.resource.data.capacity >= 1
                     && request.resource.data.capacity <= 1000
                     && request.resource.data.capacity >= resource.data.signedUpCount
                     && request.resource.data.location is string
                     && request.resource.data.location.size() > 0
-                    && request.resource.data.location.size() <= 200;
+                    && request.resource.data.location.size() <= 200
+                    && (request.resource.data.startTime == null
+                        || (request.resource.data.startTime is timestamp
+                            && (request.resource.data.startTime == resource.data.startTime || request.resource.data.startTime > request.time)
+                            && get(/databases/$(database)/documents/request/$(resource.data.requestId)).data.availableBy is string
+                            && request.resource.data.startTime >= get(/databases/$(database)/documents/request/$(resource.data.requestId)).data.pickupReadyAt
+                            && request.resource.data.timezone is string
+                            && request.resource.data.timezone.size() > 0
+                            && request.resource.data.timezone.size() <= 100
+                            && request.resource.data.pickupLocation is string
+                            && request.resource.data.pickupLocation.size() > 0
+                            && request.resource.data.pickupLocation.size() <= 200));
 
       // Signing up for a shift, or canceling, changes its signedUpCount.
       // That is the only field the app may change, and the new value must be
@@ -427,6 +473,25 @@ service cloud.firestore {
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
                          ['name', 'quantity', 'urgency', 'location', 'eventId', 'eventTitle'])
                     && isValidRequest(request.resource.data);
+
+      // Donors can confirm pickup availability, without editing the NGO request
+      // or marking it received. The first donor retains control of the schedule.
+      allow update: if isVerifiedUser()
+                    && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountType == 'donor'
+                    && resource.data.status == 'pending'
+                    && resource.data.get('availableBy', request.auth.uid) == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                         ['availableBy', 'availableAt', 'pickupLocation', 'pickupReadyAt', 'pickupTimezone'])
+                    && request.resource.data.availableBy == request.auth.uid
+                    && request.resource.data.availableAt == request.time
+                    && request.resource.data.pickupLocation is string
+                    && request.resource.data.pickupLocation.size() > 0
+                    && request.resource.data.pickupLocation.size() <= 200
+                    && request.resource.data.pickupReadyAt is timestamp
+                    && request.resource.data.pickupReadyAt > request.time
+                    && request.resource.data.pickupTimezone is string
+                    && request.resource.data.pickupTimezone.size() > 0
+                    && request.resource.data.pickupTimezone.size() <= 100;
 
       // The verified NGO that requested supplies can confirm receipt.
       allow update: if isVerifiedUser()

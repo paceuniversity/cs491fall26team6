@@ -115,8 +115,8 @@ export default function Inventory() {
     const [supplyToRemove, setSupplyToRemove] = useState(null);
     //the item being edited, or null when the edit modal is closed
     const [supplyToEdit, setSupplyToEdit] = useState(null);
-    //the item being sent to another organization, or null when the transfer modal is closed
-    const [supplyToTransfer, setSupplyToTransfer] = useState(null);
+    // The supply request being fulfilled from the Supplies needed section.
+    const [requestToTransfer, setRequestToTransfer] = useState(null);
     const [transfers, setTransfers] = useState([]);
     const [transfersLoading, setTransfersLoading] = useState(true);
     const [transfersError, setTransfersError] = useState('');
@@ -224,7 +224,7 @@ export default function Inventory() {
                     <Button onClick={() => setShowAddModal(true)}>+ Add item</Button>
                 </div>
             </div>
-            <SupplyRequestsTable title="Supplies needed" />
+            <SupplyRequestsTable title="Supplies needed" allowPickup onSend={setRequestToTransfer} />
 
             <h2 className="h4">Available donation inventory</h2>
             {loading && <p role="status" className="text-muted">Loading inventory...</p>}
@@ -320,15 +320,6 @@ export default function Inventory() {
                                 {canManage(row.original) && (
                                     <div className="d-inline-flex gap-2">
                                         <Button
-                                            variant="outline-success"
-                                            size="sm"
-                                            aria-label={`Send ${row.original.name} to another organization`}
-                                            disabled={row.original.count === 0}
-                                            onClick={() => setSupplyToTransfer(row.original)}
-                                        >
-                                            Send
-                                        </Button>
-                                        <Button
                                             variant="outline-primary"
                                             size="sm"
                                             aria-label={`Edit ${row.original.name}`}
@@ -406,10 +397,11 @@ export default function Inventory() {
             />
 
             <TransferSupplyModal
-                show={supplyToTransfer !== null}
-                onHide={() => setSupplyToTransfer(null)}
+                show={requestToTransfer !== null}
+                onHide={() => setRequestToTransfer(null)}
                 onTransfer={handleTransfer}
-                supply={supplyToTransfer}
+                request={requestToTransfer}
+                supplies={inventory.filter(canManage)}
                 currentUid={currentUser?.uid}
             />
         </Container>
