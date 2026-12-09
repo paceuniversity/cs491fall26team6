@@ -16,6 +16,7 @@ import Home from "./components/Home";
 import Inventory from "./components/inventory";
 import { AddShiftPage } from "./components/AddShiftButton";
 import NGO from "./components/ngo";
+import OfflineBanner from "./components/offline/OfflineBanner";
 import People from "./components/people";
 import Profile from "./components/profile";
 import DonationReport from "./components/report";
@@ -101,6 +102,8 @@ return (
         </Navbar.Collapse>
     </Container>
     </Navbar>
+
+    <OfflineBanner />
 
     <Container as="main" className="app-content">
     {signOutError && <p role="alert" className="text-danger">{signOutError}</p>}
