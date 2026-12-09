@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 
 // The Firebase config is read from environment variables instead of being written here.
 // On your own computer they live in medrelay/.env.local (copy .env.example to make one).
@@ -28,5 +28,12 @@ if (missingKeys.length > 0) {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+
+// Offline storage: Firestore keeps a copy on this device of everything the user has loaded.
+// With no connection, pages still show that copy, and changes made offline are sent when the
+// connection returns. It is shared by every open tab. If the browser does not allow it (some
+// private windows do not), Firestore carries on without the saved copy.
+const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+});
 export { app, auth, db };
