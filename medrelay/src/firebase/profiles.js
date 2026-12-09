@@ -23,12 +23,22 @@ export const getUserProfile = async (uid) => {
     return snapshot.exists() ? { ...snapshot.data(), uid: snapshot.id } : null;
 }
 
-// Read every profile, sorted by name, for the People page.
-export const getAllUserProfiles = async () => {
+// Read every profile, sorted by name, and say where the list came from. fromSavedCopy is true
+// when it was read from the copy saved on this device instead of the server, which happens
+// with no connection. An empty list from the saved copy means "never loaded here", not
+// "nobody has a profile".
+export const getAllUserProfilesWithSource = async () => {
     const snapshot = await getDocs(collection(db, "users"));
-    return snapshot.docs
+    const profiles = snapshot.docs
         .map((d) => ({ ...d.data(), uid: d.id }))
         .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    return { profiles, fromSavedCopy: snapshot.metadata.fromCache };
+}
+
+// Read every profile, sorted by name.
+export const getAllUserProfiles = async () => {
+    const { profiles } = await getAllUserProfilesWithSource();
+    return profiles;
 }
 
 // Save changes to an existing profile. Only the fields passed in are changed.

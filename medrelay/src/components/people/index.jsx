@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Container, ListGroup } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext/useAuth";
-import { ACCOUNT_TYPE_LABELS, getAllUserProfiles } from "../../firebase/profiles";
+import { ACCOUNT_TYPE_LABELS, getAllUserProfilesWithSource } from "../../firebase/profiles";
 import LoadError from "../offline/LoadError";
 import { useOnlineStatus } from "../offline/useOnlineStatus";
 import VerificationBadge from "../verification/VerificationBadge";
@@ -16,15 +16,22 @@ function People() {
     const [error, setError] = useState("");
     // Goes up by one each time "Try again" is pressed, which loads the list again.
     const [attempt, setAttempt] = useState(0);
+    // True when the list on screen came from the copy saved on this device, not the server.
+    const [fromSavedCopy, setFromSavedCopy] = useState(false);
     const isOnline = useOnlineStatus();
 
+    // Loads again when "Try again" is pressed, and by itself when the connection comes back.
     useEffect(() => {
         let active = true;
 
         async function loadPeople() {
             try {
-                const result = await getAllUserProfiles();
-                if (active) setPeople(result);
+                const result = await getAllUserProfilesWithSource();
+                if (active) {
+                    setPeople(result.profiles);
+                    setFromSavedCopy(result.fromSavedCopy);
+                    setError("");
+                }
             } catch (err) {
                 console.error("Error loading people:", err);
                 if (active) setError("Unable to load the list of users.");
@@ -38,7 +45,7 @@ function People() {
         return () => {
             active = false;
         };
-    }, [attempt]);
+    }, [attempt, isOnline]);
 
     function handleRetry() {
         setLoading(true);
@@ -52,9 +59,9 @@ function People() {
 
             {loading && <p role="status">Loading people...</p>}
             {error && <LoadError message={error} onRetry={handleRetry} />}
-            {!loading && !error && people.length === 0 && isOnline && <p>No users have a profile yet.</p>}
-            {/* Offline, an empty list means it was never loaded on this device, not that nobody has a profile. */}
-            {!loading && !error && people.length === 0 && !isOnline && (
+            {!loading && !error && people.length === 0 && !fromSavedCopy && <p>No users have a profile yet.</p>}
+            {/* An empty list from the saved copy means it was never loaded on this device, not that nobody has a profile. */}
+            {!loading && !error && people.length === 0 && fromSavedCopy && (
                 <LoadError message="The list of users has not been saved on this device yet." onRetry={handleRetry} />
             )}
             {!loading && !error && people.length > 0 && (
