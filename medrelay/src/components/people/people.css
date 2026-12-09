@@ -21,6 +21,78 @@
     font-size: 14px;
 }
 
+/* Title on the left, the number of people on the right, one line of explanation under them. */
+.people_header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    text-align: left;
+}
+
+#root .people_header .people_title {
+    margin: 0;
+}
+
+.people_count,
+.people_intro {
+    font-size: 14px;
+    color: #536b85;
+}
+
+.people_intro {
+    margin: 6px 0 20px;
+    text-align: left;
+}
+
+/* One row: initials circle, then name and organization, then the account type on the right. */
+.people_container .people_row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.people_initials {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--accent-bg);
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.people_text {
+    flex: 1;
+    min-width: 0;
+}
+
+.people_you,
+.people_type {
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.people_you {
+    margin-left: 8px;
+    padding: 1px 8px;
+    background: var(--accent-bg);
+    color: var(--accent);
+}
+
+.people_type {
+    flex: none;
+    padding: 3px 10px;
+    background: #e4eefb;
+    color: #334e6e;
+}
+
 /* Very long words wrap instead of spilling out of the row on small screens. */
 .people_name,
 .people_details {

@@ -1,8 +1,9 @@
 import { collection, getDocs, getFirestore } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Col, Container, Form, Row } from "react-bootstrap";
 import { useLocation } from "react-router-dom";
-import image from "../assets/volunteer-community.jpg";
+import ngoVideo from "../assets/medical-supply-packing.mp4";
+import image from "../assets/ngo-community.png";
 import { app } from "../firebase/firebase";
 import AddShiftButton from "./AddShiftButton";
 import "./ngo.css";
@@ -15,6 +16,12 @@ import { createSupplyRequest, setSupplyRequestCompleted, undoSupplyRequest, upda
 import SupplyRequestsTable from "./SupplyRequestsTable";
 import VerifiedOrganizationOnly from "./verification/VerifiedOrganizationOnly";
 const db = getFirestore(app);
+
+function subscribeToMotionPreference(onChange) {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    preference.addEventListener('change', onChange);
+    return () => preference.removeEventListener('change', onChange);
+}
 
 function NgoSection({ headingId, title, icon, action, className = "", children }) {
     return (
@@ -30,6 +37,8 @@ function NgoSection({ headingId, title, icon, action, className = "", children }
 }
 
 function Ngo() {
+    const reducedMotion = useSyncExternalStore(subscribeToMotionPreference,
+        () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => true);
     const routerLocation = useLocation();
     const disasterContext = routerLocation.state?.disaster ?? null;
     const [showDisasterContext, setShowDisasterContext] = useState(true);
@@ -60,8 +69,6 @@ function Ngo() {
     const isOnline = useOnlineStatus();
     // Goes up by one each time "Try again" is pressed, which loads the supplies again.
     const [suppliesAttempt, setSuppliesAttempt] = useState(0);
-    // True when the supplies on screen came from the copy saved on this device, not the server.
-    const [suppliesFromSavedCopy, setSuppliesFromSavedCopy] = useState(false);
 
     function reloadSupplies() {
         setLoading(true);
@@ -140,14 +147,19 @@ function Ngo() {
         }
         setSubmitting(true);
         try {
-            const values = { name: requestName, quantity, urgency: requestUrgency, location: requestLocation, ...requestEvent };
+            const values = { name: requestName, quantity, urgency: requestUrgency };
             let waitingToSend = false;
             if (editingRequestId) await updateSupplyRequest(editingRequestId, values);
             else {
                 const created = await createSupplyRequest(values);
                 waitingToSend = created.waitingToSend;
                 // Transport details need the request on the server, so they wait until it is sent.
-                if (!waitingToSend) setTransportRequest({ id: created.id, ...values, name: requestName.trim() });
+                if (!waitingToSend) setTransportRequest({ id: created.id, name: requestName.trim() });
+            const values = { name: requestName, quantity, urgency: requestUrgency, location: requestLocation, ...requestEvent };
+            if (editingRequestId) await updateSupplyRequest(editingRequestId, values);
+            else {
+                const created = await createSupplyRequest(values);
+                setTransportRequest({ id: created.id, ...values, name: requestName.trim() });
             }
             setRequestName("");
             setRequestQuantity("");
@@ -177,8 +189,6 @@ function Ngo() {
                         ...doc.data(),
                         id: doc.id,
                     })));
-                    setSuppliesFromSavedCopy(snapshot.metadata.fromCache);
-                    setError("");
                 }
             } catch (error) {
                 console.error("Error fetching supplies:", error);
@@ -193,11 +203,10 @@ function Ngo() {
         return () => {
             active = false;
         };
-    // Also runs when the connection comes back, so supplies that could not load offline appear by themselves.
-    }, [suppliesAttempt, isOnline]);
+    }, [suppliesAttempt]);
 
-    // An empty list from the saved copy means the supplies were never loaded on this device.
-    const notSavedOffline = !loading && !error && supplies.length === 0 && suppliesFromSavedCopy;
+    // Offline, an empty list means the supplies were never loaded on this device.
+    const notSavedOffline = !loading && !error && supplies.length === 0 && !isOnline;
     const types =[...new Set(supplies.map((supply) => supply.type)
         .filter((value) => typeof value === "string" && value.trim()))].sort();
     const matches = filterSupplies(supplies, { search, type, minQuantity, maxDistance, origin });
@@ -239,7 +248,7 @@ function Ngo() {
             {transportRequest && <RequestTransportModal key={transportRequest.id} request={transportRequest}
                 onHide={() => setTransportRequest(null)} onSaved={() => {
                     setTransportRequest(null);
-                    setRequestSuccess("Transport details saved. Volunteers will see the schedule when you set a shift time.");
+                    setRequestSuccess("Transport details saved. Volunteers can see the location and available spots. Time is TBD.");
                 }} />}
             <Row className="align-items-center">
                 <Col xs={12} className="text-start ngo_content">
@@ -247,27 +256,25 @@ function Ngo() {
                         <div className="ngo_header_copy">
                             <span className="ngo_workspace_label">NGO workspace</span>
                             <h1 className="ngo_font">Supplies & requests</h1>
-                            <p className="ngo_hero_description">Get essential supplies to the people who need them. Coordinate requests, connect with volunteers, and keep your response moving.</p>
+                            <p>Find supplies. Share what you need.</p>
                             <div className="ngo_overview" aria-label="Inventory overview">
                                 <div><strong>{loading || error ? "—" : supplies.length}</strong><span>Supply listings</span></div>
                                 <div><strong>{loading || error ? "—" : types.length}</strong><span>Supply types</span></div>
                                 <a href="#ngo-search-heading">Find supplies <span aria-hidden="true">↗</span></a>
                             </div>
                         </div>
-                        <figure className="ngo_hero_photo">
-                            <img src={image} alt="Volunteers packing medicine, water, and other aid supplies into boxes" width="1600" height="1067" fetchPriority="high" />
-                            <figcaption>
-                                <span>People helping people</span>
-                                <strong>Small actions. Essential support.</strong>
-                                <p>Bring supplies and community together.</p>
-                            </figcaption>
+                        <figure className="ngo_hero_video">
+                            <video src={ngoVideo}
+                                aria-label="Volunteers packing medical supplies"
+                                autoPlay={!reducedMotion} muted loop playsInline
+                                controls={reducedMotion} preload="metadata" />
                         </figure>
                     </header>
     
                     <nav className="ngo_section_navigation" aria-label="NGO workspace sections">
-                        <a href="#ngo-request-heading"><span className="ngo_action_number">01 / REQUEST</span><strong>Share what you need <span aria-hidden="true">↗</span></strong><span>Post a request and track receipt.</span></a>
-                        <a href="#ngo-volunteers-heading"><span className="ngo_action_number">02 / COORDINATE</span><strong>Bring your team together <span aria-hidden="true">↗</span></strong><span>Create shifts for local volunteers.</span></a>
-                        <a href="#ngo-search-heading"><span className="ngo_action_number">03 / DISCOVER</span><strong>Find essential supplies <span aria-hidden="true">↗</span></strong><span>Explore inventory and nearby listings.</span></a>
+                        <a href="#ngo-request-heading">Supply requests</a>
+                        <a href="#ngo-volunteers-heading">Volunteer shifts</a>
+                        <a href="#ngo-search-heading">Available supplies</a>
                     </nav>
 
             {disasterContext && showDisasterContext && (
@@ -334,11 +341,6 @@ function Ngo() {
                             </Button>
                         </VerifiedOrganizationOnly>}>
                         <p>Request medical supplies and track their receipt.</p>
-                        <ol className="ngo_request_steps" aria-label="How supply requests work">
-                            <li><span aria-hidden="true">1</span><div><strong>Describe your need</strong><p>Add supplies, quantity, and urgency.</p></div></li>
-                            <li><span aria-hidden="true">2</span><div><strong>Arrange transport</strong><p>Share pickup and delivery details.</p></div></li>
-                            <li><span aria-hidden="true">3</span><div><strong>Confirm receipt</strong><p>Mark your request received.</p></div></li>
-                        </ol>
                         {disasterContext && showDisasterContext && <p>Event reference: <strong>{disasterContext.title}</strong></p>}
                         {requestSuccess && <p role="status" className="text-success">{requestSuccess}</p>}
                         {requestError && <p role="alert" className="text-danger">{requestError}</p>}
@@ -381,6 +383,8 @@ function Ngo() {
                         )}
                         <SupplyRequestsTable title="Supply requests" onEdit={openRequest} onUndo={undoRequest}
                             onCompletionChange={changeCompletion} onTransport={setTransportRequest} busy={submitting || !isOnline} />
+                    </section>
+                            onCompletionChange={changeCompletion} onTransport={setTransportRequest} busy={submitting} />
                     </NgoSection>
 
                     <NgoSection headingId="ngo-search-heading" title="Available supplies"
@@ -395,11 +399,6 @@ function Ngo() {
                             onChange={(event) => setSearch(event.target.value)}
                         />
 
-                        {types.length > 0 && <div className="ngo_type_chips" role="group" aria-label="Filter by supply type">
-                            <button type="button" aria-pressed={!type} onClick={() => { setType(""); setBrowseAll(true); }}>All types</button>
-                            {types.map((value) => <button key={value} type="button" aria-pressed={type === value}
-                                onClick={() => { setType(value); setBrowseAll(true); }}>{value}</button>)}
-                        </div>}
                         <details className="ngo_filters ngo_filter_disclosure">
                             <summary>Filters <span>{type || minQuantity || maxDistance ? "Applied" : "Type, quantity & distance"}</span></summary>
                             <Row className="g-3">
