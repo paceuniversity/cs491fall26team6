@@ -55,6 +55,10 @@ function Login() {
                             />
                         </Form.Group>
 
+                        <p className="login_forgot">
+                            <Link to="/reset-password">Forgot password?</Link>
+                        </p>
+
                         {error && <p role="alert" className="text-danger mb-3">{error}</p>}
 
                         <Button type="submit" className="w-100" disabled={isSigningIn}>

@@ -9,7 +9,8 @@ const urgencyRank = { high: 0, medium: 1, low: 2 };
 
 // Both pages listen to the same collection, including changes from other accounts.
 export function subscribeToSupplyRequests(onChange, onError) {
-    return onSnapshot(collection(db, "request"), (snapshot) => {
+    // includeMetadataChanges also tells us when a request saved offline reaches the server.
+    return onSnapshot(collection(db, "request"), { includeMetadataChanges: true }, (snapshot) => {
         const requests = snapshot.docs.map((doc) => {
             const data = doc.data();
             return {
@@ -17,6 +18,8 @@ export function subscribeToSupplyRequests(onChange, onError) {
                 id: doc.id,
                 createdAt: data.createdAt?.toDate?.() ?? null,
                 confirmedAt: data.confirmedAt?.toDate?.() ?? null,
+                // True while a new request is saved on this device but has not reached the server yet.
+                waitingToSend: doc.metadata.hasPendingWrites && !data.createdAt,
             };
         }).sort((a, b) =>
             (urgencyRank[a.urgency] ?? 3) - (urgencyRank[b.urgency] ?? 3)
@@ -39,8 +42,16 @@ export async function createSupplyRequest(form) {
     });
     batch.set(doc(db, "shifts", `request-${requestRef.id}`),
         createTransportShift({ id: requestRef.id, name: values.name }));
-    await batch.commit();
-    return requestRef;
+    const saved = batch.commit();
+    // Offline, the request is saved on this device and Firestore sends it when the connection
+    // returns, so do not wait for the server here. It also survives closing the tab.
+    const waitingToSend = !navigator.onLine;
+    if (waitingToSend) {
+        saved.catch((error) => console.error("A supply request saved offline was not accepted:", error));
+    } else {
+        await saved;
+    }
+    return { id: requestRef.id, waitingToSend };
 }
 
 export async function updateSupplyRequest(id, form) {

@@ -6,6 +6,8 @@ import image from "../assets/volunteer-community.jpg";
 import { app } from "../firebase/firebase";
 import AddShiftButton from "./AddShiftButton";
 import "./ngo.css";
+import LoadError from "./offline/LoadError";
+import { useOnlineStatus } from "./offline/useOnlineStatus";
 import RequestTransportModal from "./RequestTransportModal";
 import { filterSupplies } from "./supplyFilters.jsx";
 import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
@@ -53,6 +55,17 @@ function Ngo() {
     const [requestSuccess, setRequestSuccess] = useState("");
     const [transportRequest, setTransportRequest] = useState(null);
     const [editingRequestId, setEditingRequestId] = useState(null);
+    // Offline, a new request is saved on the device and sent later. Changing an existing
+    // request needs a connection, so those buttons are turned off until it returns.
+    const isOnline = useOnlineStatus();
+    // Goes up by one each time "Try again" is pressed, which loads the supplies again.
+    const [suppliesAttempt, setSuppliesAttempt] = useState(0);
+
+    function reloadSupplies() {
+        setLoading(true);
+        setError("");
+        setSuppliesAttempt((current) => current + 1);
+    }
 
     function openRequest(request = null) {
         setEditingRequestId(request?.id ?? null);
@@ -119,13 +132,20 @@ function Ngo() {
             setRequestError("Enter a supply name and a positive whole quantity.");
             return;
         }
+        if (editingRequestId && !isOnline) {
+            setRequestError("You are offline. Reconnect to save changes to a request.");
+            return;
+        }
         setSubmitting(true);
         try {
             const values = { name: requestName, quantity, urgency: requestUrgency, location: requestLocation, ...requestEvent };
+            let waitingToSend = false;
             if (editingRequestId) await updateSupplyRequest(editingRequestId, values);
             else {
                 const created = await createSupplyRequest(values);
-                setTransportRequest({ id: created.id, ...values, name: requestName.trim() });
+                waitingToSend = created.waitingToSend;
+                // Transport details need the request on the server, so they wait until it is sent.
+                if (!waitingToSend) setTransportRequest({ id: created.id, ...values, name: requestName.trim() });
             }
             setRequestName("");
             setRequestQuantity("");
@@ -133,7 +153,9 @@ function Ngo() {
             setShowRequest(false);
             setRequestSuccess(editingRequestId
                 ? "Request updated."
-                : "Request submitted. A Transportation shift is now available for volunteers.");
+                : waitingToSend
+                    ? "Request saved on this device. It will be sent when you are back online."
+                    : "Request submitted. A Transportation shift is now available for volunteers.");
             setEditingRequestId(null);
         } catch (error) {
             console.error("Unable to write to Firestore collection request:", error);
@@ -167,9 +189,11 @@ function Ngo() {
         return () => {
             active = false;
         };
-    }, []);
+    }, [suppliesAttempt]);
 
-    const types = [...new Set(supplies.map((supply) => supply.type)
+    // Offline, an empty list means the supplies were never loaded on this device.
+    const notSavedOffline = !loading && !error && supplies.length === 0 && !isOnline;
+    const types =[...new Set(supplies.map((supply) => supply.type)
         .filter((value) => typeof value === "string" && value.trim()))].sort();
     const matches = filterSupplies(supplies, { search, type, minQuantity, maxDistance, origin });
     const hasFilters = Boolean(search.trim() || type || minQuantity || maxDistance);
@@ -351,7 +375,7 @@ function Ngo() {
                             </Form>
                         )}
                         <SupplyRequestsTable title="Supply requests" onEdit={openRequest} onUndo={undoRequest}
-                            onCompletionChange={changeCompletion} onTransport={setTransportRequest} busy={submitting} />
+                            onCompletionChange={changeCompletion} onTransport={setTransportRequest} busy={submitting || !isOnline} />
                     </NgoSection>
 
                     <NgoSection headingId="ngo-search-heading" title="Available supplies"
@@ -433,9 +457,12 @@ function Ngo() {
                         </div>}
                         <div id="ngo-supply-results" className="input_results" hidden={!showResults}>
                             {loading && <p>Loading supplies...</p>}
-                            {error && <p role="alert">{error}</p>}
-                            {!loading && !error && <p role="status" className="ngo_result_count">{matches.length} {matches.length === 1 ? "item" : "items"} found</p>}
-                            {showResults && !loading && !error && (
+                            {error && <LoadError message={error} onRetry={reloadSupplies} />}
+                            {notSavedOffline && (
+                                <LoadError message="The supplies have not been saved on this device yet." onRetry={reloadSupplies} />
+                            )}
+                            {!loading && !error && !notSavedOffline && <p role="status" className="ngo_result_count">{matches.length} {matches.length === 1 ? "item" : "items"} found</p>}
+                            {showResults && !loading && !error && !notSavedOffline && (
                                 matches.length > 0 ? (
                                     matches.map((supply) => (
                                         <details key={supply.id} className="supply_item">

@@ -20,6 +20,11 @@
     color: #21618c;
 }
 
+.login_forgot {
+    margin: -8px 0 16px;
+    font-size: 14px;
+}
+
 .login_switch {
     margin: 16px 0 0;
 }

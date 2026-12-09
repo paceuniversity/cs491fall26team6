@@ -3,6 +3,7 @@ import { Button, Card, Container } from "react-bootstrap";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext/useAuth";
 import { ACCOUNT_TYPE_LABELS, getUserProfile } from "../../firebase/profiles";
+import LoadError from "../offline/LoadError";
 import VerificationBadge from "../verification/VerificationBadge";
 import ProfileEditForm from "./ProfileEditForm";
 import "./profile.css";
@@ -20,6 +21,8 @@ function Profile({ profileUid, isOwnProfile, ownEmail }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [editing, setEditing] = useState(false);
+    // Goes up by one each time "Try again" is pressed, which loads the profile again.
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         let active = true;
@@ -41,7 +44,13 @@ function Profile({ profileUid, isOwnProfile, ownEmail }) {
         return () => {
             active = false;
         };
-    }, [profileUid]);
+    }, [profileUid, attempt]);
+
+    function handleRetry() {
+        setLoading(true);
+        setError("");
+        setAttempt((current) => current + 1);
+    }
 
     // Runs after the form saves: close the form and show the new values.
     async function handleSaved(changes) {
@@ -67,7 +76,7 @@ function Profile({ profileUid, isOwnProfile, ownEmail }) {
                     <h1 className="profile_title">{isOwnProfile ? "My profile" : "Profile"}</h1>
 
                     {loading && <p role="status">Loading profile...</p>}
-                    {error && <p role="alert" className="text-danger">{error}</p>}
+                    {error && <LoadError message={error} onRetry={handleRetry} />}
                     {!loading && !error && !profile && !editing && (
                         <p>
                             {isOwnProfile

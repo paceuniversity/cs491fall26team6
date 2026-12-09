@@ -81,9 +81,12 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
                                 <td><span className={`supply-request-pill urgency-${request.urgency}`}>
                                     {request.urgency === "high" ? "High" : request.urgency === "medium" ? "Medium" : "Low"}
                                 </span></td>
-                                <td><span className={`supply-request-pill status-${request.status}`}>
-                                    {request.status === "completed" ? "Received" : request.status === "pending" ? "Pending" : request.status}
-                                </span>
+                                {/* A request made offline shows "Waiting to send" until it reaches the server. */}
+                                <td>{request.waitingToSend
+                                    ? <span className="supply-request-pill" style={{ color: "#5f6368", background: "#eceff1" }}>Waiting to send</span>
+                                    : <span className={`supply-request-pill status-${request.status}`}>
+                                        {request.status === "completed" ? "Received" : request.status === "pending" ? "Pending" : request.status}
+                                    </span>}
                                     {request.availableBy && request.status === "pending" && <small className="d-block text-success">Available for pickup<br />{request.pickupReadyAt?.toDate?.().toLocaleString()} (your local time)<br />{request.pickupLocation}</small>}
                                     {request.confirmedAt && <small className="d-block text-muted">{request.confirmedAt.toLocaleDateString()}</small>}
                                 </td>
@@ -95,7 +98,7 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
                                         {request.createdBy === uid && <small className="d-block text-muted mt-1">Your request — another account must send supplies.</small>}
                                     </div>}
                                     {canArrangePickup && request.status === "pending" && (!request.availableBy || request.availableBy === uid) && <Button size="sm" variant="outline-primary" disabled={busy} onClick={() => setPickupRequest(request)}>{request.availableBy ? "Edit pickup" : "Mark available"}</Button>}
-                                    {request.createdBy === uid && (onEdit || onUndo || onCompletionChange || onTransport) && <Dropdown align="end">
+                                    {request.createdBy === uid && !request.waitingToSend && (onEdit || onUndo || onCompletionChange || onTransport) && <Dropdown align="end">
                                         <Dropdown.Toggle size="sm" variant="outline-primary" disabled={busy} aria-label={`Manage request for ${request.name}`}>Manage</Dropdown.Toggle>
                                         {createPortal(<Dropdown.Menu className="supply-request-menu">
                                             {onTransport && request.status === "pending" && <Dropdown.Item as="button" disabled={busy} onClick={() => onTransport(request)}>Transport details</Dropdown.Item>}

@@ -1,6 +1,6 @@
-import { auth } from "./firebase";
+import { auth, clearOfflineData, finishPendingSaves } from "./firebase";
 
-import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 
 export const doSignInWithGoogle = () => {
     return signInWithPopup(auth, new GoogleAuthProvider());
@@ -14,14 +14,38 @@ export const doSignInWithEmailAndPassword = async (email, password) => {
     return signInWithEmailAndPassword(auth, email, password);
 }
 
-export const doSignOut = () => {
-    return auth.signOut();
+// Signs the user out, removes the copy of their data saved on this device for offline use, and
+// starts the app again clean. Offline, anything not sent yet would be removed with the copy, so
+// the user is asked first.
+export const doSignOut = async () => {
+    if (!navigator.onLine) {
+        const confirmed = window.confirm(
+            "You are offline. If you sign out now, anything still waiting to send will be lost. Sign out anyway?"
+        );
+        if (!confirmed) return;
+    } else {
+        await finishPendingSaves();
+    }
+
+    await auth.signOut();
+    try {
+        await clearOfflineData();
+    } catch (err) {
+        // The copy cannot be removed while the app is open in another tab. The user is still signed out.
+        console.error("Error clearing offline data:", err);
+    }
+    window.location.assign("/");
 }
 
 // Emails the user a link that proves the address is theirs. Firebase marks the account as
 // verified once they click it.
 export const doSendEmailVerification = (user) => {
     return sendEmailVerification(user);
+}
+
+// Emails a link that opens a Firebase page where the owner of this address chooses a new password.
+export const doSendPasswordResetEmail = (email) => {
+    return sendPasswordResetEmail(auth, email);
 }
 
 // Asks Firebase for the latest details of the signed-in account and returns true if its email
@@ -51,6 +75,7 @@ const AUTH_ERROR_MESSAGES = {
     "auth/user-not-found": "Incorrect email or password.",
     "auth/invalid-email": "Please enter a valid email address.",
     "auth/missing-password": "Please enter your password.",
+    "auth/missing-email": "Please enter your email address.",
     "auth/email-already-in-use": "An account with this email already exists. Try signing in instead.",
     "auth/weak-password": "Password must be at least 6 characters.",
     "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.",

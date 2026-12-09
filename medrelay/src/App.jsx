@@ -3,6 +3,7 @@ import { Button, Container, Nav, Navbar } from "react-bootstrap";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import Login from "./components/auth/login";
+import ResetPassword from "./components/auth/reset";
 import SignUp from "./components/auth/signup";
 import VerifyEmail from "./components/auth/verify";
 import { useAuth } from "./contexts/authContext/useAuth";
@@ -15,6 +16,7 @@ import Home from "./components/Home";
 import Inventory from "./components/inventory";
 import { AddShiftPage } from "./components/AddShiftButton";
 import NGO from "./components/ngo";
+import OfflineBanner from "./components/offline/OfflineBanner";
 import People from "./components/people";
 import Profile from "./components/profile";
 import DonationReport from "./components/report";
@@ -49,6 +51,7 @@ return (
     <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
     </BrowserRouter>
@@ -100,6 +103,8 @@ return (
     </Container>
     </Navbar>
 
+    <OfflineBanner />
+
     <Container as="main" className="app-content">
     {signOutError && <p role="alert" className="text-danger">{signOutError}</p>}
     <Routes>
@@ -118,6 +123,7 @@ return (
         <Route path="/admin" element={<Admin />} />
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
+        <Route path="/reset-password" element={<Navigate to="/" replace />} />
         </Routes>
     </Container>
 </BrowserRouter>
