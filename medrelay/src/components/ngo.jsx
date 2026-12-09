@@ -6,6 +6,7 @@ import AddShiftButton from "./AddShiftButton";
 import image from "../assets/ngo-community.png";
 import { app } from "../firebase/firebase";
 import "./ngo.css";
+import { useOnlineStatus } from "./offline/useOnlineStatus";
 import { filterSupplies } from "./supplyFilters.jsx";
 import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
 import { createSupplyRequest, setSupplyRequestCompleted, undoSupplyRequest, updateSupplyRequest } from "./supplyRequestsStore";
@@ -34,6 +35,9 @@ function Ngo() {
     const [requestSuccess, setRequestSuccess] = useState("");
     const [transportRequest, setTransportRequest] = useState(null);
     const [editingRequestId, setEditingRequestId] = useState(null);
+    // Offline, a new request is saved on the device and sent later. Changing an existing
+    // request needs a connection, so those buttons are turned off until it returns.
+    const isOnline = useOnlineStatus();
 
     function openRequest(request = null) {
         setEditingRequestId(request?.id ?? null);
@@ -93,13 +97,20 @@ function Ngo() {
             setRequestError("Enter a supply name and a positive whole quantity.");
             return;
         }
+        if (editingRequestId && !isOnline) {
+            setRequestError("You are offline. Reconnect to save changes to a request.");
+            return;
+        }
         setSubmitting(true);
         try {
             const values = { name: requestName, quantity, urgency: requestUrgency };
+            let waitingToSend = false;
             if (editingRequestId) await updateSupplyRequest(editingRequestId, values);
             else {
                 const created = await createSupplyRequest(values);
-                setTransportRequest({ id: created.id, name: requestName.trim() });
+                waitingToSend = created.waitingToSend;
+                // Transport details need the request on the server, so they wait until it is sent.
+                if (!waitingToSend) setTransportRequest({ id: created.id, name: requestName.trim() });
             }
             setRequestName("");
             setRequestQuantity("");
@@ -107,7 +118,9 @@ function Ngo() {
             setShowRequest(false);
             setRequestSuccess(editingRequestId
                 ? "Request updated."
-                : "Request submitted. A Transportation shift is now available for volunteers.");
+                : waitingToSend
+                    ? "Request saved on this device. It will be sent when you are back online."
+                    : "Request submitted. A Transportation shift is now available for volunteers.");
             setEditingRequestId(null);
         } catch (error) {
             console.error("Unable to write to Firestore collection request:", error);
@@ -252,7 +265,7 @@ function Ngo() {
                             </Form>
                         )}
                         <SupplyRequestsTable title="Supply requests" onEdit={openRequest} onUndo={undoRequest}
-                            onCompletionChange={changeCompletion} onTransport={setTransportRequest} busy={submitting} />
+                            onCompletionChange={changeCompletion} onTransport={setTransportRequest} busy={submitting || !isOnline} />
                     </section>
 
                     <section className="ngo_region ngo_search_region" aria-labelledby="ngo-search-heading">

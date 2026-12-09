@@ -10,7 +10,8 @@ function OfflineBanner() {
 
     return (
         <div role="status" className="offline_banner">
-            You are offline. You can still see what you already loaded.
+            You are offline. You can still see what you already loaded, and new supply requests are
+            sent when you reconnect.
         </div>
     );
 }

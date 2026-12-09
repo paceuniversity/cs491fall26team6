@@ -51,13 +51,13 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
                                     text={request.urgency === "medium" ? "dark" : "white"}>
                                     {request.urgency === "high" ? "High" : request.urgency === "medium" ? "Medium" : "Low"}
                                 </Badge></td>
-                                <td>{request.status === "completed" ? <>
+                                <td>{request.waitingToSend ? <Badge bg="secondary">Waiting to send</Badge> : request.status === "completed" ? <>
                                     <Badge bg="success">Completed — received</Badge>
                                     {request.confirmedAt && <small className="d-block text-muted">Received {request.confirmedAt.toLocaleDateString()}</small>}
                                 </> : request.status === "pending" ? "Pending" : request.status}</td>
                                 <td>{request.createdAt?.toLocaleDateString() ?? "—"}</td>
                                 {showActions && <td>
-                                    {request.createdBy === uid && <div className="d-flex flex-wrap gap-2">
+                                    {request.createdBy === uid && !request.waitingToSend && <div className="d-flex flex-wrap gap-2">
                                         {onTransport && request.status === "pending" && <Button size="sm" variant="outline-primary" disabled={busy}
                                             onClick={() => onTransport(request)} aria-label={`Transport details for ${request.name}`}>Transport details</Button>}
                                         {onEdit && <Button size="sm" variant="outline-primary" disabled={busy}
