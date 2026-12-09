@@ -6,6 +6,7 @@ import AddShiftButton from "./AddShiftButton";
 import image from "../assets/ngo-community.png";
 import { app } from "../firebase/firebase";
 import "./ngo.css";
+import LoadError from "./offline/LoadError";
 import { useOnlineStatus } from "./offline/useOnlineStatus";
 import { filterSupplies } from "./supplyFilters.jsx";
 import { getSupplyRequestErrorMessage } from "./supplyRequestErrors";
@@ -38,6 +39,14 @@ function Ngo() {
     // Offline, a new request is saved on the device and sent later. Changing an existing
     // request needs a connection, so those buttons are turned off until it returns.
     const isOnline = useOnlineStatus();
+    // Goes up by one each time "Try again" is pressed, which loads the supplies again.
+    const [suppliesAttempt, setSuppliesAttempt] = useState(0);
+
+    function reloadSupplies() {
+        setLoading(true);
+        setError("");
+        setSuppliesAttempt((current) => current + 1);
+    }
 
     function openRequest(request = null) {
         setEditingRequestId(request?.id ?? null);
@@ -154,9 +163,11 @@ function Ngo() {
         return () => {
             active = false;
         };
-    }, []);
+    }, [suppliesAttempt]);
 
-    const types = [...new Set(supplies.map((supply) => supply.type)
+    // Offline, an empty list means the supplies were never loaded on this device.
+    const notSavedOffline = !loading && !error && supplies.length === 0 && !isOnline;
+    const types =[...new Set(supplies.map((supply) => supply.type)
         .filter((value) => typeof value === "string" && value.trim()))].sort();
     const matches = filterSupplies(supplies, { search, type, minQuantity, maxDistance, origin });
     const hasFilters = Boolean(search.trim() || type || minQuantity || maxDistance);
@@ -345,9 +356,12 @@ function Ngo() {
                         </div>}
                         <div id="ngo-supply-results" className="input_results" hidden={!showResults}>
                             {loading && <p>Loading supplies...</p>}
-                            {error && <p role="alert">{error}</p>}
-                            {!loading && !error && <p role="status" className="ngo_result_count">{matches.length} {matches.length === 1 ? "item" : "items"} found</p>}
-                            {showResults && !loading && !error && (
+                            {error && <LoadError message={error} onRetry={reloadSupplies} />}
+                            {notSavedOffline && (
+                                <LoadError message="The supplies have not been saved on this device yet." onRetry={reloadSupplies} />
+                            )}
+                            {!loading && !error && !notSavedOffline && <p role="status" className="ngo_result_count">{matches.length} {matches.length === 1 ? "item" : "items"} found</p>}
+                            {showResults && !loading && !error && !notSavedOffline && (
                                 matches.length > 0 ? (
                                     matches.map((supply) => (
                                         <details key={supply.id} className="supply_item">

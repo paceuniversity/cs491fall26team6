@@ -3,6 +3,8 @@ import { Container, ListGroup } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext/useAuth";
 import { ACCOUNT_TYPE_LABELS, getAllUserProfiles } from "../../firebase/profiles";
+import LoadError from "../offline/LoadError";
+import { useOnlineStatus } from "../offline/useOnlineStatus";
 import VerificationBadge from "../verification/VerificationBadge";
 import "./people.css";
 
@@ -12,6 +14,9 @@ function People() {
     const [people, setPeople] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    // Goes up by one each time "Try again" is pressed, which loads the list again.
+    const [attempt, setAttempt] = useState(0);
+    const isOnline = useOnlineStatus();
 
     useEffect(() => {
         let active = true;
@@ -33,15 +38,25 @@ function People() {
         return () => {
             active = false;
         };
-    }, []);
+    }, [attempt]);
+
+    function handleRetry() {
+        setLoading(true);
+        setError("");
+        setAttempt((current) => current + 1);
+    }
 
     return (
         <Container className="people_container">
             <h1 className="people_title">People</h1>
 
             {loading && <p role="status">Loading people...</p>}
-            {error && <p role="alert" className="text-danger">{error}</p>}
-            {!loading && !error && people.length === 0 && <p>No users have a profile yet.</p>}
+            {error && <LoadError message={error} onRetry={handleRetry} />}
+            {!loading && !error && people.length === 0 && isOnline && <p>No users have a profile yet.</p>}
+            {/* Offline, an empty list means it was never loaded on this device, not that nobody has a profile. */}
+            {!loading && !error && people.length === 0 && !isOnline && (
+                <LoadError message="The list of users has not been saved on this device yet." onRetry={handleRetry} />
+            )}
             {!loading && !error && people.length > 0 && (
                 <ListGroup className="text-start">
                     {people.map((person) => (
