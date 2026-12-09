@@ -42,6 +42,26 @@ This application is a medical supply redistribution platform designed to connect
 - Other users' profiles show organization and account type, with no email and no editing.
 - Firestore security rules let only the owner change a profile.
 
+### 7. Organization Verification – Martin
+- An NGO coordinator uploads two documents and sees whether the organization is pending, verified or rejected.
+- An administrator reviews the documents on the Admin page and marks the organization verified or rejected.
+- Only verified organizations can post supply requests.
+- The documents can be opened only by the organization that sent them and by administrators.
+- The two files are deleted as soon as a decision is saved. Only their names, the decision and the date are kept.
+- Each time an administrator opens documents or makes a decision, it is written to a log that cannot be changed. The Admin page shows it under "Review history".
+
+**US19 test, December 8, 2026**
+
+| Check | Result |
+|---|---|
+| Signed-out requests for the log, a verification record or a document are refused | Pass |
+| A non-admin account cannot open the Admin page | Pass |
+| An NGO account sends two files and becomes Pending | Pass |
+| Opening the documents as an administrator adds "Opened documents" to the review history | Pass |
+| Marking the organization removes the document links and adds the decision to the review history | Pass |
+| In the Firebase console the two files are gone and the record still lists their names | Pass |
+| The organization sees its new status, the file names and the note that the files were removed | Pass |
+
 ## Technologies Used
 
 | Technology | Purpose |
