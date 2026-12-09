@@ -1,4 +1,4 @@
-import { auth } from "./firebase";
+import { auth, clearOfflineData, finishPendingSaves } from "./firebase";
 
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 
@@ -14,8 +14,27 @@ export const doSignInWithEmailAndPassword = async (email, password) => {
     return signInWithEmailAndPassword(auth, email, password);
 }
 
-export const doSignOut = () => {
-    return auth.signOut();
+// Signs the user out, removes the copy of their data saved on this device for offline use, and
+// starts the app again clean. Offline, anything not sent yet would be removed with the copy, so
+// the user is asked first.
+export const doSignOut = async () => {
+    if (!navigator.onLine) {
+        const confirmed = window.confirm(
+            "You are offline. If you sign out now, anything still waiting to send will be lost. Sign out anyway?"
+        );
+        if (!confirmed) return;
+    } else {
+        await finishPendingSaves();
+    }
+
+    await auth.signOut();
+    try {
+        await clearOfflineData();
+    } catch (err) {
+        // The copy cannot be removed while the app is open in another tab. The user is still signed out.
+        console.error("Error clearing offline data:", err);
+    }
+    window.location.assign("/");
 }
 
 // Emails the user a link that proves the address is theirs. Firebase marks the account as

@@ -1,6 +1,13 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
+import {
+    clearIndexedDbPersistence,
+    initializeFirestore,
+    persistentLocalCache,
+    persistentMultipleTabManager,
+    terminate,
+    waitForPendingWrites,
+} from "firebase/firestore";
 
 // The Firebase config is read from environment variables instead of being written here.
 // On your own computer they live in medrelay/.env.local (copy .env.example to make one).
@@ -36,4 +43,22 @@ const auth = getAuth(app);
 const db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
+
+// Waits until changes that are still on their way to the server have arrived, but never longer
+// than five seconds. Used before signing out, so a save made a moment earlier is not lost.
+export const finishPendingSaves = () => {
+    return Promise.race([
+        waitForPendingWrites(db),
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+    ]);
+}
+
+// Removes the saved copy from this device, so the next person to use this computer cannot see
+// what the last user loaded. Firestore has to be shut down first, so the page must be reloaded
+// straight afterwards (doSignOut does that).
+export const clearOfflineData = async () => {
+    await terminate(db);
+    await clearIndexedDbPersistence(db);
+}
+
 export { app, auth, db };
