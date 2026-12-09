@@ -46,6 +46,71 @@
     text-align: left;
 }
 
+/* Search box with a small magnifying glass drawn on its left side. */
+.people_container .people_search {
+    margin-bottom: 12px;
+    padding-left: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23536b85' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5 14 14'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 14px center;
+    background-size: 16px;
+}
+
+/* Account type buttons. The selected one is filled in blue. */
+.people_filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.people_filter {
+    min-height: 36px;
+    padding: 5px 14px;
+    border: 1px solid #b8cee7;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 90%);
+    color: #334e6e;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.people_filter span {
+    font-weight: 400;
+}
+
+.people_filter:hover {
+    border-color: var(--accent);
+}
+
+.people_filter[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+}
+
+.people_filter:focus-visible,
+.people_clear:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Shown in place of the list when the search and filter leave nobody. */
+.people_no_match {
+    font-size: 14px;
+    color: #536b85;
+    text-align: left;
+}
+
+.people_clear {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bs-link-color);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
 /* One row: initials circle, then name and organization, then the account type on the right. */
 .people_container .people_row {
     display: flex;

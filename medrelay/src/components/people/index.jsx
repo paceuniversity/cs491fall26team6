@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Container, ListGroup } from "react-bootstrap";
+import { Container, Form, ListGroup } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext/useAuth";
 import { ACCOUNT_TYPE_LABELS, getAllUserProfilesWithSource } from "../../firebase/profiles";
@@ -7,6 +7,20 @@ import LoadError from "../offline/LoadError";
 import { useOnlineStatus } from "../offline/useOnlineStatus";
 import VerificationBadge from "../verification/VerificationBadge";
 import "./people.css";
+
+// The account type buttons above the list, in the order they are shown.
+const ACCOUNT_TYPE_FILTERS = [
+    { value: "hospital", label: "Hospitals" },
+    { value: "ngo", label: "NGOs" },
+    { value: "donor", label: "Donors" },
+    { value: "volunteer", label: "Volunteers" },
+];
+
+// True when the person's name or organization contains the search text. Capital letters do not matter.
+function matchesSearch(person, searchText) {
+    return (person.name || "").toLowerCase().includes(searchText)
+        || (person.organization || "").toLowerCase().includes(searchText);
+}
 
 // The first letters of the first two words of a name, shown in the circle at the start of a row.
 function getInitials(name) {
@@ -26,6 +40,20 @@ function People() {
     // True when the list on screen came from the copy saved on this device, not the server.
     const [fromSavedCopy, setFromSavedCopy] = useState(false);
     const isOnline = useOnlineStatus();
+    // What is typed in the search box, and which account type button is selected ("all" for none).
+    const [search, setSearch] = useState("");
+    const [typeFilter, setTypeFilter] = useState("all");
+
+    // Searching and filtering only narrow down the list already loaded. Nothing new is read.
+    const searchMatches = people.filter((person) => matchesSearch(person, search.trim().toLowerCase()));
+    const shownPeople = typeFilter === "all"
+        ? searchMatches
+        : searchMatches.filter((person) => person.accountType === typeFilter);
+
+    function clearSearchAndFilter() {
+        setSearch("");
+        setTypeFilter("all");
+    }
 
     // Loads again when "Try again" is pressed, and by itself when the connection comes back.
     useEffect(() => {
@@ -65,7 +93,8 @@ function People() {
             <div className="people_header">
                 <h1 className="people_title">People</h1>
                 {!loading && !error && people.length > 0 && (
-                    <span className="people_count">
+                    <span className="people_count" aria-live="polite">
+                        {shownPeople.length !== people.length && `${shownPeople.length} of `}
                         {people.length} {people.length === 1 ? "person" : "people"}
                     </span>
                 )}
@@ -80,8 +109,39 @@ function People() {
                 <LoadError message="The list of users has not been saved on this device yet." onRetry={handleRetry} />
             )}
             {!loading && !error && people.length > 0 && (
+                <>
+                    <Form.Control type="search" className="people_search" value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        placeholder="Search by name or organization"
+                        aria-label="Search by name or organization" />
+                    {/* The number on each button is how many people it would show with the current search. */}
+                    <div className="people_filters" role="group" aria-label="Filter by account type">
+                        <button type="button" className="people_filter" aria-pressed={typeFilter === "all"}
+                            onClick={() => setTypeFilter("all")}>
+                            All <span>{searchMatches.length}</span>
+                        </button>
+                        {ACCOUNT_TYPE_FILTERS.map((filter) => (
+                            <button key={filter.value} type="button" className="people_filter"
+                                aria-pressed={typeFilter === filter.value}
+                                onClick={() => setTypeFilter(filter.value)}>
+                                {filter.label}{" "}
+                                <span>{searchMatches.filter((person) => person.accountType === filter.value).length}</span>
+                            </button>
+                        ))}
+                    </div>
+                    {shownPeople.length === 0 && (
+                        <p className="people_no_match">
+                            No one matches.{" "}
+                            <button type="button" className="people_clear" onClick={clearSearchAndFilter}>
+                                Clear search and filter
+                            </button>
+                        </p>
+                    )}
+                </>
+            )}
+            {!loading && !error && shownPeople.length > 0 && (
                 <ListGroup className="text-start">
-                    {people.map((person) => (
+                    {shownPeople.map((person) => (
                         <ListGroup.Item key={person.uid} action as={Link} to={`/profile/${person.uid}`}
                             className="people_row">
                             <span className="people_initials" aria-hidden="true">{getInitials(person.name)}</span>
