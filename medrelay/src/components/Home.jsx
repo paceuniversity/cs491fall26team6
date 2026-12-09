@@ -6,16 +6,37 @@ import { useAuth } from "../contexts/authContext/useAuth";
 import { watchUserProfile } from "../firebase/profiles";
 import "./Home.css";
 
-// The main button in the top section, picked by the account type on the user's profile.
-const MAIN_ACTIONS = {
-    hospital: { label: "Request supplies", to: "/ngo" },
-    ngo: { label: "Request supplies", to: "/ngo" },
-    donor: { label: "Donate supplies", to: "/inventory" },
-    volunteer: { label: "Find a shift", to: "/volunteer/signup" },
-};
+// The three parts of the relay, in order. Each one says who it is for and which page it
+// happens on. accountTypes lists the profile account types whose part it is.
+const STEPS = [
+    {
+        accountTypes: ["hospital", "ngo"],
+        who: "Hospitals and NGOs",
+        title: "Ask for supplies",
+        text: "Post what you need and follow the request until it arrives.",
+        action: "Request supplies",
+        to: "/ngo",
+    },
+    {
+        accountTypes: ["donor"],
+        who: "Donors",
+        title: "Give supplies",
+        text: "List what you can spare and send it to a request that needs it.",
+        action: "Donate supplies",
+        to: "/inventory",
+    },
+    {
+        accountTypes: ["volunteer"],
+        who: "Volunteers",
+        title: "Deliver them",
+        text: "Pick a shift to transport or deliver supplies.",
+        action: "Find a shift",
+        to: "/volunteer/signup",
+    },
+];
 
-// Used when the profile has no account type or could not be read.
-const DEFAULT_ACTION = { label: "See supplies and requests", to: "/ngo" };
+// The main button when the profile has no account type or could not be read.
+const DEFAULT_ACTION = { action: "See supplies and requests", to: "/ngo" };
 
 function Home() {
     const { currentUser } = useAuth();
@@ -29,7 +50,9 @@ function Home() {
     }, [uid]);
 
     const profileLoaded = profile !== undefined;
-    const action = MAIN_ACTIONS[profile?.accountType] || DEFAULT_ACTION;
+    // The part of the relay that matches this user's account type, if there is one.
+    const ownStep = STEPS.find((step) => step.accountTypes.includes(profile?.accountType));
+    const mainAction = ownStep || DEFAULT_ACTION;
 
     return (
         <Container className="home_container">
@@ -46,8 +69,8 @@ function Home() {
                     {/* The button waits for the profile so its label never changes under the cursor. */}
                     <div className="home_hero_action">
                         {profileLoaded && (
-                            <Link className="btn btn-primary home_action_button" to={action.to}>
-                                {action.label} <span aria-hidden="true">→</span>
+                            <Link className="btn btn-primary home_action_button" to={mainAction.to}>
+                                {mainAction.action} <span aria-hidden="true">→</span>
                             </Link>
                         )}
                     </div>
@@ -56,6 +79,27 @@ function Home() {
                     <img src={supplyPhoto}
                         alt="A volunteer hands a box of face masks to a man while others pack supplies behind them" />
                 </figure>
+            </section>
+
+            <section className="home_help" aria-labelledby="home-help-title">
+                <h2 id="home-help-title">How would you like to help?</h2>
+                <p className="home_help_intro">MedRelay works like a relay. Pick the part that fits you.</p>
+                <ol className="home_steps">
+                    {STEPS.map((step, index) => (
+                        <li key={step.title}>
+                            <Link className={step === ownStep ? "home_step home_step_own" : "home_step"} to={step.to}>
+                                {step === ownStep && <span className="home_step_badge">Your part</span>}
+                                <span className="home_step_top">
+                                    <span className="home_step_number">{index + 1}</span>
+                                    <span className="home_step_who">{step.who}</span>
+                                </span>
+                                <h3>{step.title}</h3>
+                                <p>{step.text}</p>
+                                <strong>{step.action} <span aria-hidden="true">→</span></strong>
+                            </Link>
+                        </li>
+                    ))}
+                </ol>
             </section>
         </Container>
     );

@@ -72,14 +72,169 @@
     object-position: 8% center;
 }
 
+/* "How would you like to help?": the three parts of the relay, one card each. */
+.home_help {
+    margin-top: clamp(36px, 5vw, 56px);
+}
+
+.home_help h2 {
+    margin: 0 0 8px;
+    color: var(--text-h);
+    font-size: clamp(1.4rem, 2.2vw, 1.75rem);
+    letter-spacing: -0.02em;
+}
+
+.home_help_intro {
+    color: var(--bs-secondary-color);
+}
+
+.home_steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    margin: 26px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home_steps li {
+    position: relative;
+    display: flex;
+}
+
+/* A small arrow in the gap between two cards shows that one part hands on to the next.
+   It sits half the gap plus half its own width to the left of the card. */
+.home_steps li + li::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -30px;
+    z-index: 1;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: #f4f8ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%232464ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E") center / 14px no-repeat;
+    transform: translateY(-50%);
+}
+
+/* The whole card is one link. */
+.home_step {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 26px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--glass-surface);
+    box-shadow: var(--shadow);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out;
+}
+
+.home_step:hover {
+    border-color: var(--accent);
+    background: #edf5ff;
+    color: var(--text);
+}
+
+.home_step_top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.home_step_number {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent-bg);
+    color: var(--accent);
+    font-family: var(--heading);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.home_step_who {
+    color: var(--bs-secondary-color);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.home_step h3 {
+    margin: 18px 0 10px;
+    color: var(--text-h);
+    font-size: 1.25rem;
+}
+
+.home_step p {
+    color: var(--bs-secondary-color);
+    font-size: 0.9rem;
+    line-height: 1.7;
+}
+
+.home_step strong {
+    margin-top: auto;
+    padding-top: 18px;
+    color: var(--accent);
+    font-size: 0.9rem;
+}
+
+.home_step strong span {
+    display: inline-block;
+    margin-left: 4px;
+    transition: transform 150ms ease-out;
+}
+
+.home_step:hover strong span {
+    transform: translateX(4px);
+}
+
+/* The part that matches the user's own account type gets a blue outline and a label.
+   The label sits on the card's top edge, so it never moves the words inside. */
+.home_step_own {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+}
+
+.home_step_badge {
+    position: absolute;
+    top: -12px;
+    left: 26px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
 .home_container a:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 4px;
 }
 
-/* Narrow screens: the photo moves under the words and is shown whole. */
+/* Narrow screens: the photo moves under the words and is shown whole, and the three cards
+   stack with the arrow pointing down between them. */
 @media (max-width: 991px) {
     .home_container { padding-top: 20px; }
     .home_hero { grid-template-columns: minmax(0, 1fr); }
     .home_hero_photo { min-height: 0; aspect-ratio: 16 / 9; }
+    .home_steps { grid-template-columns: minmax(0, 1fr); }
+    .home_steps li + li::before {
+        top: -30px;
+        left: 50%;
+        transform: translateX(-50%) rotate(90deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home_step,
+    .home_step strong span { transition: none; }
 }
