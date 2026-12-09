@@ -408,7 +408,6 @@
     .ngo_container .supply_item[open] > :not(summary),
     .ngo_overview strong,
     .ngo_search_empty svg,
-    .ngo_hero_video,
     .ngo_container .btn-primary {
         animation: none;
         transition: none;
@@ -426,27 +425,10 @@
     padding: 8px 0 0;
 }
 .ngo_header_copy { min-width: 0; }
-.ngo_hero_video {
-    margin: 0;
-    border-radius: 18px;
-    overflow: hidden;
-    box-shadow: 0 18px 44px -24px rgb(36 63 75 / 55%);
-    animation: ngo-reveal 800ms ease-out both;
-    animation-delay: 160ms;
-}
-.ngo_hero_video video {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    border: 0;
-    background: var(--ngo-ink);
-}
 @media (max-width: 767px) {
     #root .ngo_dashboard_header {
         grid-template-columns: 1fr;
     }
-    .ngo_hero_video { order: -1; }
 }
 .ngo_workspace_label {
     display: inline-block;
@@ -551,3 +533,33 @@
 .ngo_disaster_context_details div { margin: 0; }
 .ngo_disaster_context_details dt { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: #42678f; }
 .ngo_disaster_context_details dd { margin: 0; font-size: 0.9rem; color: #1f3a5a; }
+
+/* Photography and task shortcuts for the NGO workspace. */
+.ngo_hero_description { max-width: 42ch; color: var(--ngo-muted); line-height: 1.75; }
+.ngo_hero_photo { position: relative; margin: 0; border-radius: 24px; overflow: hidden; background: #234d51; box-shadow: 0 18px 40px -24px #183f50; }
+.ngo_hero_photo img { display: block; width: 100%; height: 370px; object-fit: cover; object-position: 52% center; }
+.ngo_hero_photo figcaption { position: absolute; inset: auto 0 0; padding: 68px 24px 24px; color: #fff; background: linear-gradient(transparent, rgb(9 35 39 / 92%)); }
+.ngo_hero_photo figcaption > span { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
+.ngo_hero_photo figcaption strong { display: block; margin-top: 8px; font-size: 1.35rem; line-height: 1.3; }
+.ngo_hero_photo figcaption p { margin: 8px 0 0; font-size: 0.85rem; color: #e3efec; }
+#root .ngo_section_navigation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+#root .ngo_section_navigation a { display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 16px; color: var(--ngo-ink); text-decoration: none; background: #fff; box-shadow: 0 8px 22px -20px #234d51; }
+.ngo_section_navigation .ngo_action_number { color: #326d79; font-size: 0.67rem; letter-spacing: 0.08em; font-weight: 750; }
+.ngo_section_navigation strong { display: flex; justify-content: space-between; gap: 12px; font-size: 1rem; line-height: 1.5; }
+.ngo_section_navigation a > span:last-child { font-size: 0.8rem; color: var(--ngo-muted); font-weight: 400; line-height: 1.6; }
+#root .ngo_section_navigation a:hover { border-color: var(--ngo-accent); background: #f4faf9; }
+.ngo_request_steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 20px 0 24px; padding: 18px; list-style: none; background: rgb(255 255 255 / 75%); border: 1px solid var(--ngo-border); border-radius: 14px; }
+.ngo_request_steps li { display: flex; gap: 10px; align-items: flex-start; }
+.ngo_request_steps li > span { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: #dcece8; color: #285b55; font-weight: 700; font-size: 0.75rem; }
+.ngo_request_steps strong { font-size: 0.8rem; }
+.ngo_request_steps p { margin: 4px 0 0; font-size: 0.75rem; line-height: 1.6; color: var(--ngo-muted); }
+.ngo_type_chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ngo_type_chips button { padding: 7px 13px; border: 1px solid var(--ngo-border); border-radius: 999px; background: #fff; color: var(--ngo-accent); font-size: 0.8rem; overflow-wrap: anywhere; }
+.ngo_type_chips button[aria-pressed="true"] { color: #fff; background: var(--ngo-accent); border-color: var(--ngo-accent); }
+.ngo_type_chips button:focus-visible, .ngo_section_navigation a:focus-visible { outline: 3px solid var(--ngo-accent); outline-offset: 4px; }
+@media (max-width: 767px) {
+    .ngo_hero_photo img { height: 320px; }
+    #root .ngo_section_navigation { grid-template-columns: 1fr; }
+    #root .ngo_section_navigation a { gap: 6px; padding: 18px; }
+    .ngo_request_steps { grid-template-columns: 1fr; }
+}

@@ -1,4 +1,5 @@
-import { collection, deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
+import { validatePickupDetails } from "./pickupDetails.js";
+import { Timestamp, runTransaction, collection, deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
 import { auth, db } from "../firebase/firebase";
 
 import { validateSupplyRequest } from "./supplyRequestForm.js";
@@ -40,8 +41,7 @@ export async function createSupplyRequest(form) {
         createdAt: serverTimestamp(),
     });
     batch.set(doc(db, "shifts", `request-${requestRef.id}`),
-<<<<<<< HEAD
-        createTransportShift({ id: requestRef.id, name: name.trim() }));
+        createTransportShift({ id: requestRef.id, name: values.name }));
     const saved = batch.commit();
     // Offline, the request is saved on this device and Firestore sends it when the connection
     // returns, so do not wait for the server here. It also survives closing the tab.
@@ -52,11 +52,6 @@ export async function createSupplyRequest(form) {
         await saved;
     }
     return { id: requestRef.id, waitingToSend };
-=======
-        createTransportShift({ id: requestRef.id, name: values.name }));
-    await batch.commit();
-    return requestRef;
->>>>>>> 808235f01dbb4f9e73b487ff06fe651b7b1ee591
 }
 
 export async function updateSupplyRequest(id, form) {
@@ -81,5 +76,20 @@ export async function setSupplyRequestCompleted(id, completed) {
         status: "pending",
         confirmedBy: deleteField(),
         confirmedAt: deleteField(),
+    });
+}
+
+// A transaction prevents two donors from claiming the same request.
+export async function markSupplyAvailable(id, form) {
+    const uid = auth.currentUser?.uid;
+    if (!uid) throw new Error("Sign in as a donor to confirm supplies.");
+    const values = validatePickupDetails(form);
+    const ref = doc(db, "request", id);
+    await runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(ref);
+        if (!snapshot.exists() || snapshot.data().status !== "pending") throw new Error("This request is no longer pending.");
+        const donor = snapshot.data().availableBy;
+        if (donor && donor !== uid) throw new Error("Another donor has already confirmed these supplies.");
+        transaction.update(ref, { ...values, pickupReadyAt: Timestamp.fromDate(values.pickupReadyAt), availableBy: uid, availableAt: serverTimestamp() });
     });
 }
