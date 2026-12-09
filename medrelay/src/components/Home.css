@@ -215,6 +215,40 @@
     line-height: 1.5;
 }
 
+/* Closing line: two plain links to the pages the cards do not cover. */
+.home_more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 36px;
+    margin-top: clamp(32px, 4vw, 48px);
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.home_more a {
+    padding-block: 10px;
+    color: var(--bs-link-color);
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.home_more a:hover {
+    color: var(--bs-link-hover-color);
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+.home_more a span {
+    display: inline-block;
+    margin-left: 4px;
+    transition: transform 150ms ease-out;
+}
+
+.home_more a:hover span {
+    transform: translateX(4px);
+}
+
 .home_container a:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 4px;
@@ -236,5 +270,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     .home_step,
-    .home_step strong span { transition: none; }
+    .home_step strong span,
+    .home_more a span { transition: none; }
 }

@@ -101,6 +101,11 @@ function Home() {
                     ))}
                 </ol>
             </section>
+
+            <nav className="home_more" aria-label="More on MedRelay">
+                <Link to="/map">See where help is needed <span aria-hidden="true">→</span></Link>
+                <Link to="/people">Find people and organizations <span aria-hidden="true">→</span></Link>
+            </nav>
         </Container>
     );
 }
