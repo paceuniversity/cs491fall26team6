@@ -60,6 +60,8 @@ function Ngo() {
     const isOnline = useOnlineStatus();
     // Goes up by one each time "Try again" is pressed, which loads the supplies again.
     const [suppliesAttempt, setSuppliesAttempt] = useState(0);
+    // True when the supplies on screen came from the copy saved on this device, not the server.
+    const [suppliesFromSavedCopy, setSuppliesFromSavedCopy] = useState(false);
 
     function reloadSupplies() {
         setLoading(true);
@@ -175,6 +177,8 @@ function Ngo() {
                         ...doc.data(),
                         id: doc.id,
                     })));
+                    setSuppliesFromSavedCopy(snapshot.metadata.fromCache);
+                    setError("");
                 }
             } catch (error) {
                 console.error("Error fetching supplies:", error);
@@ -189,10 +193,11 @@ function Ngo() {
         return () => {
             active = false;
         };
-    }, [suppliesAttempt]);
+    // Also runs when the connection comes back, so supplies that could not load offline appear by themselves.
+    }, [suppliesAttempt, isOnline]);
 
-    // Offline, an empty list means the supplies were never loaded on this device.
-    const notSavedOffline = !loading && !error && supplies.length === 0 && !isOnline;
+    // An empty list from the saved copy means the supplies were never loaded on this device.
+    const notSavedOffline = !loading && !error && supplies.length === 0 && suppliesFromSavedCopy;
     const types =[...new Set(supplies.map((supply) => supply.type)
         .filter((value) => typeof value === "string" && value.trim()))].sort();
     const matches = filterSupplies(supplies, { search, type, minQuantity, maxDistance, origin });

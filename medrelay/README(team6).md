@@ -50,17 +50,12 @@ This application is a medical supply redistribution platform designed to connect
 - The two files are deleted as soon as a decision is saved. Only their names, the decision and the date are kept.
 - Each time an administrator opens documents or makes a decision, it is written to a log that cannot be changed. The Admin page shows it under "Review history".
 
-**US19 test, December 8, 2026**
-
-| Check | Result |
-|---|---|
-| Signed-out requests for the log, a verification record or a document are refused | Pass |
-| A non-admin account cannot open the Admin page | Pass |
-| An NGO account sends two files and becomes Pending | Pass |
-| Opening the documents as an administrator adds "Opened documents" to the review history | Pass |
-| Marking the organization removes the document links and adds the decision to the review history | Pass |
-| In the Firebase console the two files are gone and the record still lists their names | Pass |
-| The organization sees its new status, the file names and the note that the files were removed | Pass |
+### 8. Working With a Poor Connection – Martin
+- The app keeps a copy on the device of everything a user has loaded, so those pages still show with no connection.
+- A banner under the navbar says when the app is offline and disappears when the connection returns.
+- A new supply request made offline is saved on the device, shows "Waiting to send", and is sent by itself after reconnecting.
+- A page that could not load says why and offers "Try again". People and the NGO supplies list also reload by themselves when the connection returns.
+- Signing out removes the saved copy from the device. Offline, it asks first, because anything not sent yet would be lost.
 
 ## Technologies Used
 
