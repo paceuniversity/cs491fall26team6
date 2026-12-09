@@ -23,14 +23,6 @@ This application is a medical supply redistribution platform designed to connect
 - Password reset by email from the login page.
 - User authentication and account access using Firebase firestore.
 
-**US22 test, December 8, 2026**
-
-| Check | Result |
-|---|---|
-| The "Forgot password?" link on the login page opens the reset page | Pass |
-| An email with no account gets the same message as a real one, so the page does not reveal who has an account | Pass |
-| "Back to sign in" returns to the login page | Pass |
-
 ### 3. Donate Page – Jordan
 - Allows donors to provide information about medical supplies.
 - Supports donation inventory management.
@@ -58,40 +50,12 @@ This application is a medical supply redistribution platform designed to connect
 - The two files are deleted as soon as a decision is saved. Only their names, the decision and the date are kept.
 - Each time an administrator opens documents or makes a decision, it is written to a log that cannot be changed. The Admin page shows it under "Review history".
 
-**US19 test, December 8, 2026**
-
-| Check | Result |
-|---|---|
-| Signed-out requests for the log, a verification record or a document are refused | Pass |
-| An NGO account sends two files and becomes Pending | Pass |
-| The organization appears on the administrator's review list | Pass |
-| Opening the documents as an administrator shows them and adds "Opened documents" to the review history | Pass |
-| Marking the organization verified removes the document links and adds the decision to the review history | Pass |
-| The two files are deleted and the record still lists their names | Pass |
-| The organization sees its new status, the file names and the note that the files were removed | Pass |
-| The review history is still there after reloading the page | Pass |
-| A log entry cannot be changed, even by an administrator | Pass |
-
 ### 8. Working With a Poor Connection – Martin
 - The app keeps a copy on the device of everything a user has loaded, so those pages still show with no connection.
 - A banner under the navbar says when the app is offline and disappears when the connection returns.
 - A new supply request made offline is saved on the device, shows "Waiting to send", and is sent by itself after reconnecting.
 - A page that could not load says why and offers "Try again". People and the NGO supplies list also reload by themselves when the connection returns.
 - Signing out removes the saved copy from the device. Offline, it asks first, because anything not sent yet would be lost.
-
-**US15 test, December 8, 2026**
-
-Offline was simulated on the local app by switching off Firestore's connection and making the browser report that it is offline.
-
-| Check | Result |
-|---|---|
-| The banner appears when the connection drops and disappears when it returns | Pass |
-| People and the NGO page still show their data with the connection off | Pass |
-| A supply request made offline is saved and shows "Waiting to send", with its menu hidden | Pass |
-| Signing out offline asks first, and Cancel keeps the user signed in with the request still waiting | Pass |
-| After reconnecting, the request is sent, becomes Pending, and is still there after reloading the page | Pass |
-| A page never loaded on the device says so offline, with "Try again", and loads by itself after reconnecting | Pass |
-| Signing out removes the saved copy from the device | Pass |
 
 ## Technologies Used
 
