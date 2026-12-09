@@ -425,7 +425,13 @@ service cloud.firestore {
             && data.name.size() <= 120
             && data.quantity is int
             && data.quantity > 0
-            && data.urgency in ['high', 'medium', 'low'];
+            && data.urgency in ['high', 'medium', 'low']
+            && data.get('location', '') is string
+            && data.get('location', '').size() <= 200
+            && data.get('eventId', '') is string
+            && data.get('eventId', '').size() <= 120
+            && data.get('eventTitle', '') is string
+            && data.get('eventTitle', '').size() <= 300;
       }
 
       // Any verified user can view requests.
@@ -440,7 +446,7 @@ service cloud.firestore {
       // A request starts pending, without receipt metadata.
       allow create: if isVerifiedUser()
                     && request.resource.data.keys().hasOnly(
-                         ['name', 'quantity', 'urgency', 'status', 'createdBy', 'createdAt'])
+                         ['name', 'quantity', 'urgency', 'location', 'eventId', 'eventTitle', 'status', 'createdBy', 'createdAt'])
                     && request.resource.data.createdBy == request.auth.uid
                     && request.resource.data.status == 'pending'
                     && request.resource.data.createdAt == request.time
@@ -454,7 +460,7 @@ service cloud.firestore {
                     && resource.data.createdBy == request.auth.uid
                     && resource.data.status in ['pending', 'completed']
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-                         ['name', 'quantity', 'urgency'])
+                         ['name', 'quantity', 'urgency', 'location', 'eventId', 'eventTitle'])
                     && isValidRequest(request.resource.data);
 
       // The verified NGO that requested supplies can confirm receipt.

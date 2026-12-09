@@ -38,7 +38,7 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
             {error && <p role="alert" className="text-danger">{error}</p>}
                 <Table responsive striped className="align-middle mb-0">
                     <thead><tr>
-                        <th>Supply needed</th><th>Quantity</th><th>Urgency</th>
+                        <th>Supply needed</th><th>Location / event</th><th>Quantity</th><th>Urgency</th>
                         <th>Status</th><th>Submitted</th>
                         {showActions && <th>Actions</th>}
                     </tr></thead>
@@ -46,6 +46,10 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
                         {requests.map((request) => (
                             <tr key={request.id}>
                                 <td style={{ overflowWrap: "anywhere" }}>{request.name}</td>
+                                <td style={{ overflowWrap: "anywhere", minWidth: 160 }}>
+                                    {request.location || "Not specified"}
+                                    {request.eventTitle && <small className="d-block text-muted">{request.eventTitle}</small>}
+                                </td>
                                 <td>{request.quantity}</td>
                                 <td><Badge bg={{ high: "danger", medium: "warning", low: "success" }[request.urgency] || "secondary"}
                                     text={request.urgency === "medium" ? "dark" : "white"}>
@@ -74,7 +78,7 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
                                 </td>}
                             </tr>
                         ))}
-                        {!loading && !error && requests.length === 0 && <tr><td colSpan={showActions ? 6 : 5} className="text-muted text-center py-3">No supply requests yet.</td></tr>}
+                        {!loading && !error && requests.length === 0 && <tr><td colSpan={showActions ? 7 : 6} className="text-muted text-center py-3">No supply requests yet.</td></tr>}
                     </tbody>
                 </Table>
         </section>

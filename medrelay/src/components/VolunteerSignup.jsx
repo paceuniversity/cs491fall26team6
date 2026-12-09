@@ -250,6 +250,9 @@ return (
                 <Badge bg="secondary" className="mb-2">{shift.type}</Badge>
                 <Card.Title>{shift.title}</Card.Title>
                 <Card.Subtitle className="mb-2 text-muted">{shift.location}</Card.Subtitle>
+                {shift.eventTitle && <p className="small mb-1">Supporting: <strong>{shift.eventTitle}</strong></p>}
+                {shift.requestId && !shift.deliveryLocationConfirmed && <p className="small text-muted mb-1">Confirm the delivery meeting point with the requesting NGO.</p>}
+                {shift.requestLocation && shift.requestLocation !== shift.location && <p className="small mb-1">Area needing supplies: {shift.requestLocation}</p>}
                 {shift.description && <p className="small mt-2 mb-0" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{shift.description}</p>}
                 {shift.requestId && <p className="text-muted">Requested: {shift.quantity} · Urgency: {shift.urgency}. Pickup details will be arranged once supplies are confirmed.</p>}
                 {shift.requestId && !shift.startTime ? <p className="shift-time"><strong>Time: TBD</strong>Waiting for a donor to arrange supplies.</p> : <>

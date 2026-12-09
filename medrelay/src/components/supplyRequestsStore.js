@@ -1,6 +1,7 @@
 import { collection, deleteDoc, deleteField, doc, onSnapshot, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
 import { auth, db } from "../firebase/firebase";
 
+import { validateSupplyRequest } from "./supplyRequestForm.js";
 import { createTransportShift } from "./transportShifts.js";
 
 const urgencyRank = { high: 0, medium: 1, low: 2 };
@@ -27,28 +28,19 @@ export function subscribeToSupplyRequests(onChange, onError) {
     }, onError);
 }
 
-function validateRequest({ name, quantity, urgency }) {
-    if (typeof name !== "string" || !name.trim() || name.trim().length > 120
-        || !Number.isSafeInteger(quantity) || quantity < 1
-        || !Object.hasOwn(urgencyRank, urgency)) {
-        throw new Error("Enter a valid supply name, quantity, and urgency.");
-    }
-}
-
-export async function createSupplyRequest({ name, quantity, urgency }) {
+export async function createSupplyRequest(form) {
     if (!auth.currentUser) throw new Error("Sign in to request supplies.");
-    validateRequest({ name, quantity, urgency });
+    const values = validateSupplyRequest(form);
     const requestRef = doc(collection(db, "request"));
     const batch = writeBatch(db);
     batch.set(requestRef, {
-        name: name.trim(),
-        quantity,
-        urgency,
+        ...values,
         status: "pending",
         createdBy: auth.currentUser.uid,
         createdAt: serverTimestamp(),
     });
     batch.set(doc(db, "shifts", `request-${requestRef.id}`),
+<<<<<<< HEAD
         createTransportShift({ id: requestRef.id, name: name.trim() }));
     const saved = batch.commit();
     // Offline, the request is saved on this device and Firestore sends it when the connection
@@ -60,13 +52,18 @@ export async function createSupplyRequest({ name, quantity, urgency }) {
         await saved;
     }
     return { id: requestRef.id, waitingToSend };
+=======
+        createTransportShift({ id: requestRef.id, name: values.name }));
+    await batch.commit();
+    return requestRef;
+>>>>>>> 808235f01dbb4f9e73b487ff06fe651b7b1ee591
 }
 
-export async function updateSupplyRequest(id, { name, quantity, urgency }) {
+export async function updateSupplyRequest(id, form) {
     if (!auth.currentUser) throw new Error("Sign in to edit requests.");
-    validateRequest({ name, quantity, urgency });
+    const values = validateSupplyRequest(form);
     // Firestore rules enforce ownership; preserve the author, status and submission date.
-    return updateDoc(doc(db, "request", id), { name: name.trim(), quantity, urgency });
+    return updateDoc(doc(db, "request", id), values);
 }
 
 export async function undoSupplyRequest(id) {

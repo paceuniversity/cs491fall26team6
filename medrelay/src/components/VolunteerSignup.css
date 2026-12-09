@@ -222,3 +222,6 @@
 .volunteer-view-nav a[aria-current="page"] { background: var(--accent); color: #fff; box-shadow: 0 3px 8px rgb(36 100 173 / 15%); }
 .volunteer-view-nav a:focus-visible { outline: 3px solid #21618c; outline-offset: 3px; }
 .volunteer-records-empty { padding: 24px 0 8px; }
+.shift-event-reference { padding: 16px; background: #f4f8fd; border: 1px solid #c6d8ed; border-radius: 12px; overflow-wrap: anywhere; }
+.shift-event-reference summary { cursor: pointer; color: #244c78; }
+.shift-event-reference summary:focus-visible { outline: 2px solid #2464ad; outline-offset: 4px; }

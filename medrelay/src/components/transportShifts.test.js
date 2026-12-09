@@ -54,3 +54,18 @@ test("transport details reject invalid capacity and preserve already reserved sp
     }
     assert.throws(() => validateTransportDetails({ location: " ", capacity: 2 }));
 });
+
+test("request location and event flow into volunteer shifts and follow request edits", () => {
+    const locatedRequest = { ...request, location: "Affected area", eventTitle: "Storm" };
+    const [shift] = buildOpenShifts([transport], [locatedRequest]);
+    assert.equal(shift.location, "Affected area");
+    assert.equal(shift.eventTitle, "Storm");
+    assert.equal(shift.deliveryLocationConfirmed, false);
+    const [updated] = buildOpenShifts([{ ...transport, signedUpCount: 1 }], [{ ...locatedRequest, location: "Relief center" }]);
+    assert.equal(updated.location, "Relief center");
+    assert.equal(updated.signedUpCount, 1);
+    const [configured] = buildOpenShifts([{ ...transport, location: "Confirmed meeting point" }], [locatedRequest]);
+    assert.equal(configured.location, "Confirmed meeting point");
+    assert.equal(configured.requestLocation, "Affected area");
+    assert.equal(configured.deliveryLocationConfirmed, true);
+});

@@ -91,7 +91,7 @@ return (
         <Nav.Link as={Link} eventKey="/ngo" to="/ngo">NGO</Nav.Link>
         <Nav.Link as={Link} eventKey="/volunteer" to="/volunteer">Volunteer</Nav.Link>
         <Nav.Link as={Link} eventKey="/inventory" to="/inventory">Donate</Nav.Link>
-        <Nav.Link as={Link} eventKey="/map" to="/map">Map</Nav.Link>
+        <Nav.Link as={Link} eventKey="/map" to="/map">Disaster locations</Nav.Link>
         <Nav.Link as={Link} eventKey="/people" to="/people">People</Nav.Link>
         <Nav.Link as={Link} eventKey="/profile" to="/profile">Profile</Nav.Link>
         {isAdmin && <Nav.Link as={Link} eventKey="/admin" to="/admin">Admin</Nav.Link>}
