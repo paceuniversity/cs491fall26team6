@@ -1,0 +1,85 @@
+/* Home page. It reuses the colours, card shape and shadow of the Volunteer and NGO pages. */
+.home_container {
+    padding-block: 32px 48px;
+    text-align: left;
+}
+
+/* Top section: words on the left, one photo on the right. */
+.home_hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--glass-surface);
+    box-shadow: var(--shadow);
+}
+
+.home_hero_copy {
+    align-self: center;
+    padding: clamp(28px, 4vw, 64px);
+}
+
+.home_greeting {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.home_hero_copy h1 {
+    margin: 14px 0 20px;
+    color: var(--text-h);
+    font-size: clamp(2rem, 3.6vw, 3.25rem);
+    line-height: 1.12;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+}
+
+.home_mission {
+    max-width: 44ch;
+    margin-bottom: 28px;
+    color: var(--bs-secondary-color);
+    line-height: 1.8;
+    text-wrap: pretty;
+}
+
+/* Keeps the button's space while the profile loads, so nothing below it jumps. */
+.home_hero_action {
+    min-height: calc(1.5rem + 30px);
+}
+
+.home_container .home_action_button {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 22px;
+}
+
+/* The photo fills its whole side. object-position keeps the box of supplies in view when
+   the sides are cropped. */
+.home_hero_photo {
+    position: relative;
+    min-height: 340px;
+    margin: 0;
+    background: var(--text-h);
+}
+
+.home_hero_photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 8% center;
+}
+
+.home_container a:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+}
+
+/* Narrow screens: the photo moves under the words and is shown whole. */
+@media (max-width: 991px) {
+    .home_container { padding-top: 20px; }
+    .home_hero { grid-template-columns: minmax(0, 1fr); }
+    .home_hero_photo { min-height: 0; aspect-ratio: 16 / 9; }
+}

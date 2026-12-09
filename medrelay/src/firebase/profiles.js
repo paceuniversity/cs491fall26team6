@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, onSnapshot, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
 // Display names for the accountType values saved on each profile.
@@ -21,6 +21,16 @@ export const doCreateUserProfile = (uid, profile) => {
 export const getUserProfile = async (uid) => {
     const snapshot = await getDoc(doc(db, "users", uid));
     return snapshot.exists() ? { ...snapshot.data(), uid: snapshot.id } : null;
+}
+
+// Keep watching one profile and call onChange with it each time it arrives or changes.
+// The copy saved on this device arrives first, so the page does not wait for the network.
+// onChange gets null when there is no profile or it cannot be read. Returns a function
+// that stops watching.
+export const watchUserProfile = (uid, onChange) => {
+    return onSnapshot(doc(db, "users", uid),
+        (snapshot) => onChange(snapshot.exists() ? { ...snapshot.data(), uid: snapshot.id } : null),
+        () => onChange(null));
 }
 
 // Read every profile, sorted by name, and say where the list came from. fromSavedCopy is true
