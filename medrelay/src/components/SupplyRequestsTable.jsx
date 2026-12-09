@@ -46,7 +46,11 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
     const requests = uid && feed.uid === uid ? feed.requests : [];
     const error = !uid ? "Sign in to view supply requests." : feed.uid === uid ? feed.error : "";
 
-    const visibleRequests = requests.filter((request) => statusFilter === "all" || request.status === statusFilter);
+    const pickupRequests = requests.filter((request) => request.status === "pending" && request.availableBy);
+    const visibleRequests = statusFilter === "pickup" ? pickupRequests
+        : requests.filter((request) => statusFilter === "all" || request.status === statusFilter);
+    const filters = [["all", "All"], ["pending", "Pending"],
+        ...(onTransport ? [["pickup", "Volunteer pickup"]] : []), ["completed", "Received"]];
 
     return (
         <section aria-labelledby={headingId} className="supply_requests_section supply-requests">
@@ -54,13 +58,14 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
             <header className="supply-requests-header">
                 <h2 id={headingId}>{title}</h2>
                 {!loading && !error && <div className="supply-requests-filters" role="group" aria-label="Filter supply requests by status">
-                    {[["all", "All"], ["pending", "Pending"], ["completed", "Received"]].map(([value, label]) => (
+                    {filters.map(([value, label]) => (
                         <Button key={value} size="sm" variant="link" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>
-                            {label} <span>{value === "all" ? requests.length : requests.filter((request) => request.status === value).length}</span>
+                            {label} <span>{value === "all" ? requests.length : value === "pickup" ? pickupRequests.length : requests.filter((request) => request.status === value).length}</span>
                         </Button>
                     ))}
                 </div>}
             </header>
+            {statusFilter === "pickup" && <p className="text-muted">Donors have confirmed these supplies are available. Arrange a volunteer pickup for your request by setting the pickup time, address, delivery location, and volunteer spots.</p>}
             {loading && <p role="status">Loading supply requests...</p>}
             {error && <p role="alert" className="text-danger">{error}</p>}
                 <Table responsive className="align-middle mb-0">
@@ -92,6 +97,12 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
                                 </td>
                                 <td className="supply-requests-date">{request.createdAt?.toLocaleDateString() ?? "—"}</td>
                                 {showActions && <td>
+                                    {onTransport && request.status === "pending" && request.availableBy && <div className="mb-2">
+                                        {request.createdBy === uid
+                                            ? <Button size="sm" variant="primary" disabled={busy || request.waitingToSend}
+                                                onClick={() => onTransport(request)} aria-label={`Arrange volunteer pickup for ${request.name}`}>Arrange volunteer pickup</Button>
+                                            : <small className="text-muted">The requesting NGO arranges volunteer pickup.</small>}
+                                    </div>}
                                     {onSend && request.status === "pending" && <div className="mb-2">
                                         <Button size="sm" variant="success" disabled={busy || !uid || request.createdBy === uid}
                                             onClick={() => onSend(request)} aria-label={`Send supplies for ${request.name}`}>Send</Button>
@@ -113,7 +124,7 @@ export default function SupplyRequestsTable({ title = "NGO supply requests", onE
                                 </td>}
                             </tr>
                         ))}
-                        {!loading && !error && visibleRequests.length === 0 && <tr><td colSpan={showActions ? 7 : 6} className="text-muted text-center py-3">{requests.length ? "No requests with this status." : "No supply requests yet."}</td></tr>}
+                        {!loading && !error && visibleRequests.length === 0 && <tr><td colSpan={showActions ? 7 : 6} className="text-muted text-center py-3">{statusFilter === "pickup" ? "No supplies available for volunteer pickup yet. Requests appear here when a donor confirms availability." : requests.length ? "No requests with this status." : "No supply requests yet."}</td></tr>}
                     </tbody>
                 </Table>
         </section>
