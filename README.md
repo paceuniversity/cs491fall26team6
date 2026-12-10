@@ -54,7 +54,7 @@ This application is a medical supply redistribution platform designed to connect
 ## Final delivery
 
 * [Final presentation](https://docs.google.com/presentation/d/1BatgiHh3PxqJMHFAi1DKkX9LYYHjdMF6egbvdpsezQQ/edit?slide=id.p12#slide=id.p12)
-* [Poster]()
+* [Poster](https://docs.google.com/presentation/d/1jvQj9Jtxch8h0rnj15k9got9jXK6DZklO0OyMm7VJv0/edit?usp=sharing)
 * [Process description]()
 
 
