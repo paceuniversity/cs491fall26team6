@@ -50,9 +50,35 @@ This application is a medical supply redistribution platform designed to connect
 * [Sprint retrospective](https://docs.google.com/document/d/1VKaTs14c4s_DUCg8miMUM1Pbm8J5-RiNqMflWEu9cAI/edit?tab=t.0)
 
 ## Tools & APIs
+
+### Development
+- React
+- JavaScript / JSX
+- Vite
+- React Router Version 8
+- CSS / React Bootstrap
+- Visual Studio Code
+
+### Services and APIs
+- Firebase Authentication
+- Cloud Firestore
+- Google Maps JavaScript API
+- NASA EONET API
+- Vercel
+
+### Collaboration and Project Management
+- Git
+- GitHub
+- Discord
+- Google Sheets
+- Google Docs
+- Google Slides
+
+### AI Tools
 - Claude
-- ChatGPT
 - Kiro
+- Codex
+
 
 
 ## Final delivery
